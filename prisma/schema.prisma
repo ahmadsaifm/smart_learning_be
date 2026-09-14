@@ -1,0 +1,238 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+//////////////////////////////////////////////////////
+// ENUM
+//////////////////////////////////////////////////////
+
+enum Role {
+  teacher
+  student
+  admin
+}
+
+//////////////////////////////////////////////////////
+// USERS
+//////////////////////////////////////////////////////
+
+model User {
+  id          String   @id @default(uuid())
+
+  name        String
+  email       String   @unique
+  password    String
+
+  role        Role
+
+  teacher     Teacher?
+  student     Student?
+  admin       Admin?
+
+  createdAt   DateTime @default(now())
+
+  @@map("users")
+}
+
+//////////////////////////////////////////////////////
+// TEACHERS
+//////////////////////////////////////////////////////
+
+model Teacher {
+  id            String   @id @default(uuid())
+
+  userId        String   @unique
+
+  nip           String?  @unique
+  phone         String?
+
+  user          User     @relation(fields: [userId], references: [id])
+
+  teachings     Teaching[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("teachers")
+}
+
+//////////////////////////////////////////////////////
+// STUDENTS
+//////////////////////////////////////////////////////
+
+model Student {
+  id            String   @id @default(uuid())
+
+  userId        String   @unique
+  classId       String
+
+  nisn          String?  @unique
+  phone         String?
+
+  user          User @relation(fields: [userId], references: [id])
+
+  class         SchoolClass @relation(fields: [classId], references: [id])
+
+  submissions   Submission[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("students")
+}
+
+//////////////////////////////////////////////////////
+// ADMIN
+//////////////////////////////////////////////////////
+
+model Admin {
+  id            String   @id @default(uuid())
+
+  userId        String   @unique
+
+  user          User     @relation(fields: [userId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@map("admins")
+}
+
+//////////////////////////////////////////////////////
+// SCHOOL CLASSES
+//////////////////////////////////////////////////////
+
+model SchoolClass {
+  id            String   @id @default(uuid())
+
+  name          String   @unique
+
+  students      Student[]
+
+  teachings     Teaching[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("school_classes")
+}
+
+//////////////////////////////////////////////////////
+// SUBJECTS
+//////////////////////////////////////////////////////
+
+model Subject {
+  id            String   @id @default(uuid())
+
+  name          String   @unique
+
+  teachings     Teaching[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("subjects")
+}
+
+//////////////////////////////////////////////////////
+// TEACHINGS
+//////////////////////////////////////////////////////
+
+model Teaching {
+  id            String   @id @default(uuid())
+
+  teacherId     String
+  subjectId     String
+  classId       String
+
+  teacher       Teacher @relation(fields: [teacherId], references: [id])
+
+  subject       Subject @relation(fields: [subjectId], references: [id])
+
+  class         SchoolClass @relation(fields: [classId], references: [id])
+
+  materials     Material[]
+
+  assignments   Assignment[]
+
+  createdAt     DateTime @default(now())
+
+  @@unique([teacherId, subjectId, classId])
+
+  @@map("teachings")
+}
+
+//////////////////////////////////////////////////////
+// MATERIALS
+//////////////////////////////////////////////////////
+
+model Material {
+  id            String   @id @default(uuid())
+
+  teachingId    String
+
+  title         String
+  description   String?
+  fileUrl       String?
+
+  teaching      Teaching @relation(fields: [teachingId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@map("materials")
+}
+
+//////////////////////////////////////////////////////
+// ASSIGNMENTS
+//////////////////////////////////////////////////////
+
+model Assignment {
+  id            String   @id @default(uuid())
+
+  teachingId    String
+
+  title         String
+  description   String?
+  fileUrl       String?
+
+  deadline      DateTime
+
+  teaching      Teaching @relation(fields: [teachingId], references: [id])
+
+  submissions   Submission[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("assignments")
+}
+
+//////////////////////////////////////////////////////
+// SUBMISSIONS
+//////////////////////////////////////////////////////
+
+model Submission {
+  id              String   @id @default(uuid())
+
+  assignmentId    String
+  studentId       String
+
+  fileUrl         String?
+
+  score           Int?
+
+  assignment      Assignment @relation(fields: [assignmentId], references: [id])
+
+  student         Student @relation(fields: [studentId], references: [id])
+
+  submittedAt     DateTime @default(now())
+
+  @@unique([assignmentId, studentId])
+
+  @@map("submissions")
+}
