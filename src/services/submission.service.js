@@ -21,7 +21,11 @@ exports.create = async (payload) => {
 
     include: {
       assignment: true,
-      student: true,
+      student: {
+        include: {
+          user: true,
+        },
+      },
     },
   });
 };
@@ -33,8 +37,42 @@ exports.findByAssignment = async (assignmentId) => {
     },
 
     include: {
-      student: true,
-      grade: true,
+      student: {
+        include: {
+          user: true,
+        },
+      },
+    },
+
+    orderBy: {
+      submittedAt: "desc",
+    },
+  });
+};
+
+exports.updateScore = async (id, score) => {
+  const submission = await prisma.submission.findUnique({
+    where: { id },
+  });
+
+  if (!submission) {
+    throw new Error("Submission not found");
+  }
+
+  return prisma.submission.update({
+    where: { id },
+
+    data: {
+      score,
+    },
+
+    include: {
+      assignment: true,
+      student: {
+        include: {
+          user: true,
+        },
+      },
     },
   });
 };

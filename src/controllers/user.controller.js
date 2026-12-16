@@ -1,5 +1,21 @@
 const userService = require("../services/user.service");
 
+exports.me = async (req, res) => {
+  try {
+    const result = await userService.findById(req.user.id);
+
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 exports.create = async (req, res) => {
   try {
     const result = await userService.create(req.body);

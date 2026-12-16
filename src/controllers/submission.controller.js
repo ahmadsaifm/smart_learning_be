@@ -19,7 +19,26 @@ exports.create = async (req, res) => {
 exports.findByAssignment = async (req, res) => {
   try {
     const result = await submissionService.findByAssignment(
-      Number(req.params.assignmentId),
+      req.params.assignmentId,
+    );
+
+    res.json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.updateScore = async (req, res) => {
+  try {
+    const result = await submissionService.updateScore(
+      req.params.id,
+      req.body.score,
     );
 
     res.json({

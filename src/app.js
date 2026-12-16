@@ -1,24 +1,43 @@
-const express = require('express');
-const cors = require('cors');
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
 
 const app = express();
 
+const authRoutes = require("./routes/auth.routes");
 const userRoutes = require("./routes/user.routes");
-// const subjectRoutes = require("./routes/subject.routes");
-// const classRoutes = require("./routes/class.routes");
+const classRoutes = require("./routes/class.routes");
+const subjectRoutes = require("./routes/subject.routes");
+const teachingRoutes = require("./routes/teaching.routes");
 const assignmentRoutes = require("./routes/assignment.routes");
 const submissionRoutes = require("./routes/submission.routes");
-const gradeRoutes = require("./routes/grade.routes");
 
 app.use(cors());
 app.use(express.json());
 
+app.get("/", (req, res) => {
+  res.json({
+    success: true,
+    message: "Smart School API",
+    endpoints: {
+      auth: "/auth/login",
+      users: "/users",
+      classes: "/classes",
+      subjects: "/subjects",
+      teachings: "/teachings",
+      assignments: "/assignments",
+      submissions: "/submissions",
+    },
+  });
+});
+
+app.use("/auth", authRoutes);
 app.use("/users", userRoutes);
-// app.use("/subjects", subjectRoutes);
-// app.use("/classes", classRoutes);
+app.use("/classes", classRoutes);
+app.use("/subjects", subjectRoutes);
+app.use("/teachings", teachingRoutes);
 app.use("/assignments", assignmentRoutes);
 app.use("/submissions", submissionRoutes);
-app.use("/grades", gradeRoutes);
-
 
 module.exports = app;

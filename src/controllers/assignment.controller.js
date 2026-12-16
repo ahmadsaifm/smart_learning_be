@@ -18,7 +18,7 @@ exports.create = async (req, res) => {
 
 exports.findAll = async (req, res) => {
   try {
-    const result = await assignmentService.findAll();
+    const result = await assignmentService.findAll(req.query.teachingId);
 
     res.json({
       success: true,
@@ -34,7 +34,7 @@ exports.findAll = async (req, res) => {
 
 exports.findById = async (req, res) => {
   try {
-    const result = await assignmentService.findById(Number(req.params.id));
+    const result = await assignmentService.findById(req.params.id);
 
     res.json({
       success: true,

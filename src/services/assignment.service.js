@@ -1,36 +1,53 @@
 const prisma = require("../prisma/client");
 
-exports.create = async (req, res) => {
-  const id = req.params.id;
-  const { guruId, subjectId, classId, title, description, deadline } = req.body;
-  const guru = await prisma.user.findFirst({
-    where: {
-      id: BigInt(guruId),
-      role: "guru",
+const teachingInclude = {
+  subject: true,
+  class: true,
+  teacher: {
+    include: {
+      user: true,
     },
+  },
+};
+
+exports.create = async (payload) => {
+  const teaching = await prisma.teaching.findUnique({
+    where: { id: payload.teachingId },
   });
 
-  if (!guru) {
-    throw new Error("Guru tidak ditemukan");
+  if (!teaching) {
+    throw new Error("Teaching tidak ditemukan");
   }
+
   return prisma.assignment.create({
     data: {
-      guruId,
-      subjectId,
-      classId,
-      title,
-      description,
-      deadline: new Date(deadline),
+      teachingId: payload.teachingId,
+      title: payload.title,
+      description: payload.description,
+      fileUrl: payload.fileUrl,
+      deadline: new Date(payload.deadline),
+    },
+
+    include: {
+      teaching: {
+        include: teachingInclude,
+      },
     },
   });
 };
 
-exports.findAll = async () => {
+exports.findAll = async (teachingId) => {
   return prisma.assignment.findMany({
+    where: teachingId ? { teachingId } : undefined,
+
     include: {
-      guru: true,
-      subject: true,
-      class: true,
+      teaching: {
+        include: teachingInclude,
+      },
+    },
+
+    orderBy: {
+      deadline: "asc",
     },
   });
 };
@@ -40,13 +57,17 @@ exports.findById = async (id) => {
     where: { id },
 
     include: {
-      guru: true,
-      subject: true,
-      class: true,
+      teaching: {
+        include: teachingInclude,
+      },
+
       submissions: {
         include: {
-          student: true,
-          grade: true,
+          student: {
+            include: {
+              user: true,
+            },
+          },
         },
       },
     },
