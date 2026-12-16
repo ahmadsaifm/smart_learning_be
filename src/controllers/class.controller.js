@@ -1,33 +1,42 @@
 const classService = require("../services/class.service");
+const { requireFields } = require("../utils/validate");
 
 exports.findAll = async (req, res) => {
-  try {
-    const result = await classService.findAll();
+  const result = await classService.findAll();
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.create = async (req, res) => {
-  try {
-    const result = await classService.create(req.body);
+  requireFields(req.body, ["name"]);
 
-    res.status(201).json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  const result = await classService.create(req.body);
+
+  res.status(201).json({
+    success: true,
+    data: result,
+  });
+};
+
+exports.update = async (req, res) => {
+  requireFields(req.body, ["name"]);
+
+  const result = await classService.update(req.params.id, req.body);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};
+
+exports.remove = async (req, res) => {
+  await classService.remove(req.params.id);
+
+  res.json({
+    success: true,
+    message: "Kelas dihapus",
+  });
 };

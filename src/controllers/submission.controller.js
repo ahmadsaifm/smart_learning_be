@@ -1,54 +1,40 @@
 const submissionService = require("../services/submission.service");
+const AppError = require("../utils/appError");
+const { requireFields } = require("../utils/validate");
 
 exports.create = async (req, res) => {
-  try {
-    const result = await submissionService.create(req.body);
+  requireFields(req.body, ["assignmentId", "studentId"]);
 
-    res.status(201).json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  const result = await submissionService.create(req.body);
+
+  res.status(201).json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.findByAssignment = async (req, res) => {
-  try {
-    const result = await submissionService.findByAssignment(
-      req.params.assignmentId,
-    );
+  const result = await submissionService.findByAssignment(
+    req.params.assignmentId,
+  );
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.updateScore = async (req, res) => {
-  try {
-    const result = await submissionService.updateScore(
-      req.params.id,
-      req.body.score,
-    );
+  const score = Number(req.body.score);
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (!Number.isInteger(score) || score < 0 || score > 100) {
+    throw new AppError(400, "Nilai harus bilangan bulat 0 sampai 100");
   }
+
+  const result = await submissionService.updateScore(req.params.id, score);
+
+  res.json({
+    success: true,
+    data: result,
+  });
 };

@@ -10,8 +10,10 @@ const userRoutes = require("./routes/user.routes");
 const classRoutes = require("./routes/class.routes");
 const subjectRoutes = require("./routes/subject.routes");
 const teachingRoutes = require("./routes/teaching.routes");
+const materialRoutes = require("./routes/material.routes");
 const assignmentRoutes = require("./routes/assignment.routes");
 const submissionRoutes = require("./routes/submission.routes");
+const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
 app.use(express.json());
@@ -26,6 +28,7 @@ app.get("/", (req, res) => {
       classes: "/classes",
       subjects: "/subjects",
       teachings: "/teachings",
+      materials: "/materials",
       assignments: "/assignments",
       submissions: "/submissions",
     },
@@ -37,7 +40,11 @@ app.use("/users", userRoutes);
 app.use("/classes", classRoutes);
 app.use("/subjects", subjectRoutes);
 app.use("/teachings", teachingRoutes);
+app.use("/materials", materialRoutes);
 app.use("/assignments", assignmentRoutes);
 app.use("/submissions", submissionRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;

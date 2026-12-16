@@ -15,3 +15,18 @@ exports.create = async (payload) => {
     },
   });
 };
+
+exports.update = async (id, payload) => {
+  return prisma.subject.update({
+    where: { id },
+    data: {
+      name: payload.name,
+    },
+  });
+};
+
+exports.remove = async (id) => {
+  return prisma.subject.delete({
+    where: { id },
+  });
+};

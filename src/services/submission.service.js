@@ -1,4 +1,5 @@
 const prisma = require("../prisma/client");
+const AppError = require("../utils/appError");
 
 exports.create = async (payload) => {
   const existingSubmission = await prisma.submission.findFirst({
@@ -9,7 +10,7 @@ exports.create = async (payload) => {
   });
 
   if (existingSubmission) {
-    throw new Error("Siswa sudah submit tugas ini");
+    throw new AppError(409, "Siswa sudah submit tugas ini");
   }
 
   return prisma.submission.create({
@@ -56,7 +57,7 @@ exports.updateScore = async (id, score) => {
   });
 
   if (!submission) {
-    throw new Error("Submission not found");
+    throw new AppError(404, "Submission tidak ditemukan");
   }
 
   return prisma.submission.update({

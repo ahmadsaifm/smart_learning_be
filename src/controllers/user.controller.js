@@ -1,97 +1,77 @@
 const userService = require("../services/user.service");
+const AppError = require("../utils/appError");
+const { requireFields } = require("../utils/validate");
+
+const ROLES = ["teacher", "student", "admin"];
 
 exports.me = async (req, res) => {
-  try {
-    const result = await userService.findById(req.user.id);
+  const result = await userService.findById(req.user.id);
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (!result) {
+    throw new AppError(404, "User tidak ditemukan");
   }
+
+  res.json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.create = async (req, res) => {
-  try {
-    const result = await userService.create(req.body);
+  requireFields(req.body, ["name", "email", "password", "role"]);
 
-    res.status(201).json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (!ROLES.includes(req.body.role)) {
+    throw new AppError(400, "Role tidak valid");
   }
+
+  if (req.body.role === "student") {
+    requireFields(req.body, ["classId"]);
+  }
+
+  const result = await userService.create(req.body);
+
+  res.status(201).json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.findAll = async (req, res) => {
-  try {
-    const result = await userService.findAll();
+  const result = await userService.findAll();
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.findById = async (req, res) => {
-  try {
-    const result = await userService.findById(req.params.id);
+  const result = await userService.findById(req.params.id);
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (!result) {
+    throw new AppError(404, "User tidak ditemukan");
   }
+
+  res.json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.update = async (req, res) => {
-  try {
-    const result = await userService.update(req.params.id, req.body);
+  const result = await userService.update(req.params.id, req.body);
 
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    data: result,
+  });
 };
 
 exports.remove = async (req, res) => {
-  try {
-    await userService.remove(req.params.id);
+  await userService.remove(req.params.id);
 
-    res.json({
-      success: true,
-      message: "User deleted",
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    message: "User deleted",
+  });
 };

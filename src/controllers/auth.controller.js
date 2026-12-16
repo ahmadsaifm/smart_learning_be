@@ -1,33 +1,18 @@
 const authService = require("../services/auth.service");
+const AppError = require("../utils/appError");
+const { requireFields } = require("../utils/validate");
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  requireFields(req.body, ["email", "password"]);
 
-  if (!email || !password) {
-    return res.status(400).json({
-      success: false,
-      message: "Email dan password wajib diisi",
-    });
+  const result = await authService.login(req.body.email, req.body.password);
+
+  if (!result) {
+    throw new AppError(401, "Email atau password salah");
   }
 
-  try {
-    const result = await authService.login(email, password);
-
-    if (!result) {
-      return res.status(401).json({
-        success: false,
-        message: "Email atau password salah",
-      });
-    }
-
-    res.json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.json({
+    success: true,
+    data: result,
+  });
 };

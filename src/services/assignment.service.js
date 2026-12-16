@@ -1,4 +1,5 @@
 const prisma = require("../prisma/client");
+const AppError = require("../utils/appError");
 
 const teachingInclude = {
   subject: true,
@@ -10,13 +11,42 @@ const teachingInclude = {
   },
 };
 
+async function getAssignmentOrThrow(id) {
+  const assignment = await prisma.assignment.findUnique({
+    where: { id },
+
+    include: {
+      teaching: {
+        include: {
+          teacher: true,
+        },
+      },
+    },
+  });
+
+  if (!assignment) {
+    throw new AppError(404, "Tugas tidak ditemukan");
+  }
+
+  return assignment;
+}
+
+function ensureOwner(assignment, actor) {
+  if (
+    actor.role === "teacher" &&
+    assignment.teaching.teacher.userId !== actor.id
+  ) {
+    throw new AppError(403, "Anda tidak berhak mengubah tugas ini");
+  }
+}
+
 exports.create = async (payload) => {
   const teaching = await prisma.teaching.findUnique({
     where: { id: payload.teachingId },
   });
 
   if (!teaching) {
-    throw new Error("Teaching tidak ditemukan");
+    throw new AppError(404, "Teaching tidak ditemukan");
   }
 
   return prisma.assignment.create({
@@ -25,7 +55,7 @@ exports.create = async (payload) => {
       title: payload.title,
       description: payload.description,
       fileUrl: payload.fileUrl,
-      deadline: new Date(payload.deadline),
+      deadline: payload.deadline,
     },
 
     include: {
@@ -66,10 +96,62 @@ exports.findById = async (id) => {
           student: {
             include: {
               user: true,
+              class: true,
             },
           },
         },
       },
     },
   });
+};
+
+exports.update = async (id, payload, actor) => {
+  const assignment = await getAssignmentOrThrow(id);
+
+  ensureOwner(assignment, actor);
+
+  const data = {};
+
+  if (payload.title !== undefined) data.title = payload.title;
+  if (payload.description !== undefined) data.description = payload.description;
+  if (payload.fileUrl !== undefined) data.fileUrl = payload.fileUrl;
+
+  if (payload.deadline !== undefined) {
+    const deadline = new Date(payload.deadline);
+
+    if (Number.isNaN(deadline.getTime())) {
+      throw new AppError(400, "Deadline tidak valid");
+    }
+
+    data.deadline = deadline;
+  }
+
+  return prisma.assignment.update({
+    where: { id },
+    data,
+
+    include: {
+      teaching: {
+        include: teachingInclude,
+      },
+    },
+  });
+};
+
+exports.remove = async (id, actor) => {
+  const assignment = await getAssignmentOrThrow(id);
+
+  ensureOwner(assignment, actor);
+
+  await prisma.$transaction([
+    prisma.submission.deleteMany({
+      where: { assignmentId: id },
+    }),
+
+    prisma.assignment.delete({
+      where: { id },
+    }),
+  ]);
+
+  return { message: "Tugas dihapus" };
 };

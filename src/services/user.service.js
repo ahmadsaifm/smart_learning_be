@@ -1,5 +1,6 @@
 const prisma = require("../prisma/client");
 const bcrypt = require("bcrypt");
+const AppError = require("../utils/appError");
 
 //////////////////////////////////////////////////////////
 // CREATE USER
@@ -158,7 +159,7 @@ exports.update = async (id, payload) => {
     });
 
     if (!user) {
-      throw new Error("User not found");
+      throw new AppError(404, "User tidak ditemukan");
     }
 
     //////////////////////////////////////////////////////
@@ -252,7 +253,7 @@ exports.remove = async (id) => {
     });
 
     if (!user) {
-      throw new Error("User not found");
+      throw new AppError(404, "User tidak ditemukan");
     }
 
     //////////////////////////////////////////////////////

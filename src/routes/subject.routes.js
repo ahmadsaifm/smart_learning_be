@@ -6,5 +6,7 @@ router.use(authenticate);
 
 router.get("/", subjectController.findAll);
 router.post("/", authorize("admin"), subjectController.create);
+router.put("/:id", authorize("admin"), subjectController.update);
+router.delete("/:id", authorize("admin"), subjectController.remove);
 
 module.exports = router;
