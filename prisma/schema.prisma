@@ -23,6 +23,13 @@ enum Role {
   admin
 }
 
+enum AttendanceStatus {
+  present
+  late
+  excused
+  absent
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -84,6 +91,8 @@ model Student {
   class         SchoolClass @relation(fields: [classId], references: [id])
 
   submissions   Submission[]
+
+  attendances   Attendance[]
 
   createdAt     DateTime @default(now())
 
@@ -161,6 +170,10 @@ model Teaching {
 
   assignments   Assignment[]
 
+  attendances   Attendance[]
+
+  journals      TeachingJournal[]
+
   createdAt     DateTime @default(now())
 
   @@unique([teacherId, subjectId, classId])
@@ -235,4 +248,49 @@ model Submission {
   @@unique([assignmentId, studentId])
 
   @@map("submissions")
+}
+
+//////////////////////////////////////////////////////////
+// ATTENDANCES
+//////////////////////////////////////////////////////////
+
+model Attendance {
+  id              String   @id @default(uuid())
+
+  teachingId      String
+  studentId       String
+  date            DateTime @db.Date
+
+  status          AttendanceStatus @default(present)
+  note            String?
+
+  teaching        Teaching @relation(fields: [teachingId], references: [id], onDelete: Cascade)
+  student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+
+  @@unique([teachingId, studentId, date])
+
+  @@map("attendances")
+}
+
+//////////////////////////////////////////////////////////
+// TEACHING JOURNALS
+//////////////////////////////////////////////////////////
+
+model TeachingJournal {
+  id              String   @id @default(uuid())
+
+  teachingId      String
+  date            DateTime @db.Date
+
+  topic           String
+  activity        String?
+  note            String?
+
+  teaching        Teaching @relation(fields: [teachingId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+
+  @@map("teaching_journals")
 }

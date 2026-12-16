@@ -13,6 +13,9 @@ const teachingRoutes = require("./routes/teaching.routes");
 const materialRoutes = require("./routes/material.routes");
 const assignmentRoutes = require("./routes/assignment.routes");
 const submissionRoutes = require("./routes/submission.routes");
+const studentRoutes = require("./routes/student.routes");
+const attendanceRoutes = require("./routes/attendance.routes");
+const journalRoutes = require("./routes/journal.routes");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
@@ -31,6 +34,9 @@ app.get("/", (req, res) => {
       materials: "/materials",
       assignments: "/assignments",
       submissions: "/submissions",
+      students: "/students",
+      attendances: "/attendances",
+      journals: "/journals",
     },
   });
 });
@@ -43,6 +49,9 @@ app.use("/teachings", teachingRoutes);
 app.use("/materials", materialRoutes);
 app.use("/assignments", assignmentRoutes);
 app.use("/submissions", submissionRoutes);
+app.use("/students", studentRoutes);
+app.use("/attendances", attendanceRoutes);
+app.use("/journals", journalRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
