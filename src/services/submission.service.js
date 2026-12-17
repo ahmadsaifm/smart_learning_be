@@ -51,6 +51,36 @@ exports.findByAssignment = async (assignmentId) => {
   });
 };
 
+exports.findMine = async (userId) => {
+  const student = await prisma.student.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+
+  if (!student) return [];
+
+  return prisma.submission.findMany({
+    where: { studentId: student.id },
+
+    include: {
+      assignment: {
+        include: {
+          teaching: {
+            include: {
+              subject: true,
+              class: true,
+            },
+          },
+        },
+      },
+    },
+
+    orderBy: {
+      submittedAt: "desc",
+    },
+  });
+};
+
 exports.updateScore = async (id, score) => {
   const submission = await prisma.submission.findUnique({
     where: { id },

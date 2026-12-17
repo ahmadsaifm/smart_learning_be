@@ -1,5 +1,6 @@
 const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
+const { resolvePeriodId } = require("../utils/resolvePeriod");
 
 const teachingInclude = {
   subject: true,
@@ -49,9 +50,12 @@ exports.create = async (payload) => {
     throw new AppError(404, "Teaching tidak ditemukan");
   }
 
+  const periodId = await resolvePeriodId(payload.periodId);
+
   return prisma.assignment.create({
     data: {
       teachingId: payload.teachingId,
+      periodId,
       title: payload.title,
       description: payload.description,
       fileUrl: payload.fileUrl,
@@ -62,18 +66,27 @@ exports.create = async (payload) => {
       teaching: {
         include: teachingInclude,
       },
+
+      period: true,
     },
   });
 };
 
-exports.findAll = async (teachingId) => {
+exports.findAll = async (teachingId, classId) => {
+  const where = {};
+
+  if (teachingId) where.teachingId = teachingId;
+  if (classId) where.teaching = { classId };
+
   return prisma.assignment.findMany({
-    where: teachingId ? { teachingId } : undefined,
+    where,
 
     include: {
       teaching: {
         include: teachingInclude,
       },
+
+      period: true,
     },
 
     orderBy: {
@@ -116,6 +129,10 @@ exports.update = async (id, payload, actor) => {
   if (payload.description !== undefined) data.description = payload.description;
   if (payload.fileUrl !== undefined) data.fileUrl = payload.fileUrl;
 
+  if (payload.periodId !== undefined) {
+    data.periodId = await resolvePeriodId(payload.periodId);
+  }
+
   if (payload.deadline !== undefined) {
     const deadline = new Date(payload.deadline);
 
@@ -134,6 +151,8 @@ exports.update = async (id, payload, actor) => {
       teaching: {
         include: teachingInclude,
       },
+
+      period: true,
     },
   });
 };

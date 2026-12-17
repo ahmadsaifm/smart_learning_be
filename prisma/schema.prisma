@@ -30,6 +30,12 @@ enum AttendanceStatus {
   absent
 }
 
+enum SupervisionStatus {
+  submitted
+  in_progress
+  done
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -46,6 +52,9 @@ model User {
   teacher     Teacher?
   student     Student?
   admin       Admin?
+
+  supervisionsMade      Supervision[] @relation("SupervisionSupervisor")
+  supervisionsReceived  Supervision[] @relation("SupervisionTarget")
 
   createdAt   DateTime @default(now())
 
@@ -209,6 +218,7 @@ model Assignment {
   id            String   @id @default(uuid())
 
   teachingId    String
+  periodId      String?
 
   title         String
   description   String?
@@ -217,6 +227,8 @@ model Assignment {
   deadline      DateTime
 
   teaching      Teaching @relation(fields: [teachingId], references: [id])
+
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
 
   submissions   Submission[]
 
@@ -264,6 +276,9 @@ model Attendance {
   status          AttendanceStatus @default(present)
   note            String?
 
+  periodId        String?
+  period          AcademicPeriod? @relation(fields: [periodId], references: [id])
+
   teaching        Teaching @relation(fields: [teachingId], references: [id], onDelete: Cascade)
   student         Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
@@ -288,9 +303,60 @@ model TeachingJournal {
   activity        String?
   note            String?
 
+  periodId        String?
+  period          AcademicPeriod? @relation(fields: [periodId], references: [id])
+
   teaching        Teaching @relation(fields: [teachingId], references: [id], onDelete: Cascade)
 
   createdAt       DateTime @default(now())
 
   @@map("teaching_journals")
+}
+
+//////////////////////////////////////////////////////////
+// ACADEMIC PERIODS
+//////////////////////////////////////////////////////////
+
+model AcademicPeriod {
+  id          String   @id @default(uuid())
+
+  name        String   @unique
+  startDate   DateTime
+  endDate     DateTime
+  isActive    Boolean  @default(false)
+
+  assignments  Assignment[]
+  attendances  Attendance[]
+  journals     TeachingJournal[]
+  supervisions Supervision[]
+
+  createdAt    DateTime @default(now())
+
+  @@map("academic_periods")
+}
+
+//////////////////////////////////////////////////////////
+// SUPERVISIONS
+//////////////////////////////////////////////////////////
+
+model Supervision {
+  id              String   @id @default(uuid())
+
+  supervisorId    String
+  targetUserId    String
+  periodId        String?
+
+  title           String
+  date            DateTime @db.Date
+  findings        String?
+  followUp        String?
+  status          SupervisionStatus @default(submitted)
+
+  supervisor      User     @relation("SupervisionSupervisor", fields: [supervisorId], references: [id], onDelete: Cascade)
+  target          User     @relation("SupervisionTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  period          AcademicPeriod? @relation(fields: [periodId], references: [id])
+
+  createdAt       DateTime @default(now())
+
+  @@map("supervisions")
 }

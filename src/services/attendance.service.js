@@ -2,6 +2,7 @@ const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
 const { ensureTeachingAccess } = require("../utils/teachingAccess");
 const { STATUSES, parseDate } = require("../utils/attendance");
+const { resolvePeriodId } = require("../utils/resolvePeriod");
 
 exports.findAll = async (teachingId, date) => {
   if (!teachingId) {
@@ -23,6 +24,8 @@ exports.findAll = async (teachingId, date) => {
           user: true,
         },
       },
+
+      period: true,
     },
 
     orderBy: {
@@ -34,6 +37,7 @@ exports.findAll = async (teachingId, date) => {
 exports.saveBulk = async (payload, actor) => {
   const teaching = await ensureTeachingAccess(payload.teachingId, actor);
   const date = parseDate(payload.date);
+  const periodId = await resolvePeriodId();
 
   if (!Array.isArray(payload.records) || payload.records.length === 0) {
     throw new AppError(400, "records wajib berupa array dan tidak boleh kosong");
@@ -83,6 +87,7 @@ exports.saveBulk = async (payload, actor) => {
 
         create: {
           teachingId: payload.teachingId,
+          periodId,
           studentId: record.studentId,
           date,
           status: record.status,
@@ -93,4 +98,32 @@ exports.saveBulk = async (payload, actor) => {
   );
 
   return exports.findAll(payload.teachingId, date.toISOString());
+};
+
+exports.findMine = async (userId) => {
+  const student = await prisma.student.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+
+  if (!student) return [];
+
+  return prisma.attendance.findMany({
+    where: { studentId: student.id },
+
+    include: {
+      teaching: {
+        include: {
+          subject: true,
+          class: true,
+        },
+      },
+
+      period: true,
+    },
+
+    orderBy: {
+      date: "desc",
+    },
+  });
 };

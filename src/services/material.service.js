@@ -11,9 +11,14 @@ const teachingInclude = {
   },
 };
 
-exports.findAll = async (teachingId) => {
+exports.findAll = async (teachingId, classId) => {
+  const where = {};
+
+  if (teachingId) where.teachingId = teachingId;
+  if (classId) where.teaching = { classId };
+
   return prisma.material.findMany({
-    where: teachingId ? { teachingId } : undefined,
+    where,
 
     include: {
       teaching: {

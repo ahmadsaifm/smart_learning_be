@@ -13,6 +13,15 @@ exports.findAll = async (req, res) => {
   });
 };
 
+exports.findMine = async (req, res) => {
+  const result = await attendanceService.findMine(req.user.id);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};
+
 exports.saveBulk = async (req, res) => {
   requireFields(req.body, ["teachingId", "date", "records"]);
 

@@ -23,3 +23,13 @@ exports.findAll = async (classId) => {
     },
   });
 };
+
+exports.findByUserId = async (userId) => {
+  return prisma.student.findUnique({
+    where: { userId },
+
+    include: {
+      class: true,
+    },
+  });
+};

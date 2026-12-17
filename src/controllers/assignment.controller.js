@@ -1,4 +1,5 @@
 const assignmentService = require("../services/assignment.service");
+const studentService = require("../services/student.service");
 const AppError = require("../utils/appError");
 const { requireFields } = require("../utils/validate");
 
@@ -23,7 +24,17 @@ exports.create = async (req, res) => {
 };
 
 exports.findAll = async (req, res) => {
-  const result = await assignmentService.findAll(req.query.teachingId);
+  let classId = req.query.classId;
+
+  if (req.user.role === "student") {
+    const student = await studentService.findByUserId(req.user.id);
+    classId = student?.classId ?? "none";
+  }
+
+  const result = await assignmentService.findAll(
+    req.query.teachingId,
+    classId,
+  );
 
   res.json({
     success: true,

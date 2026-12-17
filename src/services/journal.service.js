@@ -2,6 +2,7 @@ const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
 const { ensureTeachingAccess } = require("../utils/teachingAccess");
 const { parseDate } = require("../utils/attendance");
+const { resolvePeriodId } = require("../utils/resolvePeriod");
 
 const teachingInclude = {
   subject: true,
@@ -25,6 +26,8 @@ exports.findAll = async (teachingId) => {
       teaching: {
         include: teachingInclude,
       },
+
+      period: true,
     },
 
     orderBy: {
@@ -36,9 +39,12 @@ exports.findAll = async (teachingId) => {
 exports.create = async (payload, actor) => {
   await ensureTeachingAccess(payload.teachingId, actor);
 
+  const periodId = await resolvePeriodId(payload.periodId);
+
   return prisma.teachingJournal.create({
     data: {
       teachingId: payload.teachingId,
+      periodId,
       date: parseDate(payload.date),
       topic: payload.topic,
       activity: payload.activity,
@@ -49,6 +55,8 @@ exports.create = async (payload, actor) => {
       teaching: {
         include: teachingInclude,
       },
+
+      period: true,
     },
   });
 };

@@ -13,6 +13,15 @@ exports.create = async (req, res) => {
   });
 };
 
+exports.findMine = async (req, res) => {
+  const result = await submissionService.findMine(req.user.id);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};
+
 exports.findByAssignment = async (req, res) => {
   const result = await submissionService.findByAssignment(
     req.params.assignmentId,

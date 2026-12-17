@@ -1,8 +1,19 @@
 const materialService = require("../services/material.service");
+const studentService = require("../services/student.service");
 const { requireFields } = require("../utils/validate");
 
 exports.findAll = async (req, res) => {
-  const result = await materialService.findAll(req.query.teachingId);
+  let classId = req.query.classId;
+
+  if (req.user.role === "student") {
+    const student = await studentService.findByUserId(req.user.id);
+    classId = student?.classId ?? "none";
+  }
+
+  const result = await materialService.findAll(
+    req.query.teachingId,
+    classId,
+  );
 
   res.json({
     success: true,
