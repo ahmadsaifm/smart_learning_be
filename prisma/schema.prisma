@@ -36,6 +36,16 @@ enum SupervisionStatus {
   done
 }
 
+enum AssignmentType {
+  file
+  test
+}
+
+enum QuestionType {
+  multiple_choice
+  essay
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -55,6 +65,8 @@ model User {
 
   supervisionsMade      Supervision[] @relation("SupervisionSupervisor")
   supervisionsReceived  Supervision[] @relation("SupervisionTarget")
+
+  gradedSubmissions     Submission[] @relation("GradedSubmissions")
 
   createdAt   DateTime @default(now())
 
@@ -224,11 +236,15 @@ model Assignment {
   description   String?
   fileUrl       String?
 
+  type          AssignmentType @default(file)
+
   deadline      DateTime
 
   teaching      Teaching @relation(fields: [teachingId], references: [id])
 
   period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+
+  questions     TestQuestion[]
 
   submissions   Submission[]
 
@@ -248,12 +264,21 @@ model Submission {
   studentId       String
 
   fileUrl         String?
+  answerText      String?  @db.Text
 
   score           Int?
+  feedback        String?  @db.Text
+
+  gradedAt        DateTime?
+  gradedById      String?
 
   assignment      Assignment @relation(fields: [assignmentId], references: [id])
 
   student         Student @relation(fields: [studentId], references: [id])
+
+  gradedBy        User? @relation("GradedSubmissions", fields: [gradedById], references: [id])
+
+  answers         SubmissionAnswer[]
 
   submittedAt     DateTime @default(now())
 
@@ -359,4 +384,51 @@ model Supervision {
   createdAt       DateTime @default(now())
 
   @@map("supervisions")
+}
+
+//////////////////////////////////////////////////////////
+// TEST QUESTIONS
+//////////////////////////////////////////////////////////
+
+model TestQuestion {
+  id            String   @id @default(uuid())
+
+  assignmentId  String
+
+  type          QuestionType
+  question      String   @db.Text
+  options       Json?
+  correctAnswer String?
+  points        Int      @default(1)
+  order         Int      @default(0)
+
+  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  answers       SubmissionAnswer[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("test_questions")
+}
+
+//////////////////////////////////////////////////////////
+// SUBMISSION ANSWERS
+//////////////////////////////////////////////////////////
+
+model SubmissionAnswer {
+  id            String   @id @default(uuid())
+
+  submissionId  String
+  questionId    String
+
+  answer        String?  @db.Text
+  autoScore     Int?
+  finalScore    Int?
+
+  submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question      TestQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, questionId])
+
+  @@map("submission_answers")
 }

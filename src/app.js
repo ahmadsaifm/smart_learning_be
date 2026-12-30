@@ -1,5 +1,6 @@
 require("dotenv").config();
 
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 
@@ -18,10 +19,14 @@ const attendanceRoutes = require("./routes/attendance.routes");
 const journalRoutes = require("./routes/journal.routes");
 const periodRoutes = require("./routes/period.routes");
 const supervisionRoutes = require("./routes/supervision.routes");
+const uploadRoutes = require("./routes/upload.routes");
+const questionRoutes = require("./routes/question.routes");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
 app.use(express.json());
+
+app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
 app.get("/", (req, res) => {
   res.json({
@@ -41,6 +46,7 @@ app.get("/", (req, res) => {
       journals: "/journals",
       periods: "/periods",
       supervisions: "/supervisions",
+      uploads: "/uploads",
     },
   });
 });
@@ -51,6 +57,8 @@ app.use("/classes", classRoutes);
 app.use("/subjects", subjectRoutes);
 app.use("/teachings", teachingRoutes);
 app.use("/materials", materialRoutes);
+app.use("/uploads", uploadRoutes);
+app.use("/assignments", questionRoutes);
 app.use("/assignments", assignmentRoutes);
 app.use("/submissions", submissionRoutes);
 app.use("/students", studentRoutes);

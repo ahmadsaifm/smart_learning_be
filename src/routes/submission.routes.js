@@ -16,5 +16,10 @@ router.patch(
   authorize("teacher", "admin"),
   submissionController.updateScore,
 );
+router.patch(
+  "/:id/answers/:answerId",
+  authorize("teacher", "admin"),
+  submissionController.gradeAnswer,
+);
 
 module.exports = router;

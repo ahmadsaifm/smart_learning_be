@@ -34,13 +34,47 @@ exports.findByAssignment = async (req, res) => {
 };
 
 exports.updateScore = async (req, res) => {
-  const score = Number(req.body.score);
+  const { score, feedback } = req.body;
 
-  if (!Number.isInteger(score) || score < 0 || score > 100) {
-    throw new AppError(400, "Nilai harus bilangan bulat 0 sampai 100");
+  if (score === undefined && feedback === undefined) {
+    throw new AppError(400, "Nilai atau komentar wajib diisi");
   }
 
-  const result = await submissionService.updateScore(req.params.id, score);
+  let parsedScore;
+
+  if (score !== undefined) {
+    parsedScore = Number(score);
+
+    if (!Number.isInteger(parsedScore) || parsedScore < 0 || parsedScore > 100) {
+      throw new AppError(400, "Nilai harus bilangan bulat 0 sampai 100");
+    }
+  }
+
+  const result = await submissionService.review(
+    req.params.id,
+    { score: parsedScore, feedback },
+    req.user,
+  );
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};
+
+exports.gradeAnswer = async (req, res) => {
+  const finalScore = Number(req.body.finalScore);
+
+  if (!Number.isInteger(finalScore) || finalScore < 0) {
+    throw new AppError(400, "Nilai jawaban harus bilangan bulat minimal 0");
+  }
+
+  const result = await submissionService.gradeAnswer(
+    req.params.id,
+    req.params.answerId,
+    finalScore,
+    req.user,
+  );
 
   res.json({
     success: true,

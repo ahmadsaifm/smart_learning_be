@@ -1,4 +1,5 @@
 const { Prisma } = require("@prisma/client");
+const multer = require("multer");
 const AppError = require("../utils/appError");
 
 function notFound(req, res) {
@@ -13,6 +14,16 @@ function errorHandler(error, req, res, next) {
     return res.status(error.statusCode).json({
       success: false,
       message: error.message,
+    });
+  }
+
+  if (error instanceof multer.MulterError) {
+    return res.status(400).json({
+      success: false,
+      message:
+        error.code === "LIMIT_FILE_SIZE"
+          ? "Ukuran file melebihi batas 20 MB"
+          : error.message,
     });
   }
 

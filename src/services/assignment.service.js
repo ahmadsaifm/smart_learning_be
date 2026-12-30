@@ -59,6 +59,7 @@ exports.create = async (payload) => {
       title: payload.title,
       description: payload.description,
       fileUrl: payload.fileUrl,
+      type: payload.type ?? "file",
       deadline: payload.deadline,
     },
 
@@ -95,8 +96,8 @@ exports.findAll = async (teachingId, classId) => {
   });
 };
 
-exports.findById = async (id) => {
-  return prisma.assignment.findUnique({
+exports.findById = async (id, options = {}) => {
+  const assignment = await prisma.assignment.findUnique({
     where: { id },
 
     include: {
@@ -104,7 +105,17 @@ exports.findById = async (id) => {
         include: teachingInclude,
       },
 
+      period: true,
+
+      questions: {
+        orderBy: {
+          order: "asc",
+        },
+      },
+
       submissions: {
+        where: options.studentId ? { studentId: options.studentId } : undefined,
+
         include: {
           student: {
             include: {
@@ -112,10 +123,24 @@ exports.findById = async (id) => {
               class: true,
             },
           },
+
+          answers: true,
         },
       },
     },
   });
+
+  if (!assignment) return null;
+
+  if (!options.includeAnswerKey) {
+    assignment.questions = assignment.questions.map((question) => {
+      const { correctAnswer, ...rest } = question;
+
+      return rest;
+    });
+  }
+
+  return assignment;
 };
 
 exports.update = async (id, payload, actor) => {
@@ -128,6 +153,7 @@ exports.update = async (id, payload, actor) => {
   if (payload.title !== undefined) data.title = payload.title;
   if (payload.description !== undefined) data.description = payload.description;
   if (payload.fileUrl !== undefined) data.fileUrl = payload.fileUrl;
+  if (payload.type !== undefined) data.type = payload.type;
 
   if (payload.periodId !== undefined) {
     data.periodId = await resolvePeriodId(payload.periodId);

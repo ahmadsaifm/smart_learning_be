@@ -3,8 +3,17 @@ const studentService = require("../services/student.service");
 const AppError = require("../utils/appError");
 const { requireFields } = require("../utils/validate");
 
+const ASSIGNMENT_TYPES = ["file", "test"];
+
+function ensureType(type) {
+  if (type !== undefined && !ASSIGNMENT_TYPES.includes(type)) {
+    throw new AppError(400, "Tipe tugas harus file atau test");
+  }
+}
+
 exports.create = async (req, res) => {
   requireFields(req.body, ["teachingId", "title", "deadline"]);
+  ensureType(req.body.type);
 
   const deadline = new Date(req.body.deadline);
 
@@ -43,7 +52,17 @@ exports.findAll = async (req, res) => {
 };
 
 exports.findById = async (req, res) => {
-  const result = await assignmentService.findById(req.params.id);
+  let studentId;
+
+  if (req.user.role === "student") {
+    const student = await studentService.findByUserId(req.user.id);
+    studentId = student?.id ?? "none";
+  }
+
+  const result = await assignmentService.findById(req.params.id, {
+    studentId,
+    includeAnswerKey: ["admin", "teacher"].includes(req.user.role),
+  });
 
   if (!result) {
     throw new AppError(404, "Tugas tidak ditemukan");
@@ -56,6 +75,8 @@ exports.findById = async (req, res) => {
 };
 
 exports.update = async (req, res) => {
+  ensureType(req.body.type);
+
   const result = await assignmentService.update(
     req.params.id,
     req.body,
