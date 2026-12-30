@@ -1,10 +1,10 @@
 const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
 const { ensureTeachingAccess } = require("../utils/teachingAccess");
-const { STATUSES, parseDate } = require("../utils/attendance");
+const { STATUSES, parseDate, monthRange } = require("../utils/attendance");
 const { resolvePeriodId } = require("../utils/resolvePeriod");
 
-exports.findAll = async (teachingId, date) => {
+exports.findAll = async (teachingId, date, month) => {
   if (!teachingId) {
     throw new AppError(400, "teachingId wajib diisi");
   }
@@ -13,6 +13,8 @@ exports.findAll = async (teachingId, date) => {
 
   if (date) {
     where.date = parseDate(date);
+  } else if (month) {
+    where.date = monthRange(month);
   }
 
   return prisma.attendance.findMany({

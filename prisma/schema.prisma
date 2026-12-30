@@ -46,6 +46,22 @@ enum QuestionType {
   essay
 }
 
+enum Position {
+  guru
+  wali_kelas
+  bp_bk
+  kurikulum
+  kesiswaan
+  sarpras
+  kepala_sekolah
+}
+
+enum ViolationStatus {
+  reported
+  in_progress
+  resolved
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -67,6 +83,10 @@ model User {
   supervisionsReceived  Supervision[] @relation("SupervisionTarget")
 
   gradedSubmissions     Submission[] @relation("GradedSubmissions")
+  staffAssignments      StaffAssignment[]
+
+  recordedDailyAttendances DailyAttendance[] @relation("DailyAttendanceRecorder")
+  violationsReported       Violation[] @relation("ViolationReporter")
 
   createdAt   DateTime @default(now())
 
@@ -115,6 +135,9 @@ model Student {
 
   attendances   Attendance[]
 
+  dailyAttendances DailyAttendance[]
+  violations       Violation[]
+
   createdAt     DateTime @default(now())
 
   @@map("students")
@@ -148,6 +171,10 @@ model SchoolClass {
   students      Student[]
 
   teachings     Teaching[]
+
+  staffAssignments StaffAssignment[]
+
+  dailyAttendances DailyAttendance[]
 
   createdAt     DateTime @default(now())
 
@@ -354,6 +381,10 @@ model AcademicPeriod {
   attendances  Attendance[]
   journals     TeachingJournal[]
   supervisions Supervision[]
+  staffAssignments StaffAssignment[]
+
+  dailyAttendances DailyAttendance[]
+  violations       Violation[]
 
   createdAt    DateTime @default(now())
 
@@ -431,4 +462,82 @@ model SubmissionAnswer {
   @@unique([submissionId, questionId])
 
   @@map("submission_answers")
+}
+
+//////////////////////////////////////////////////////////
+// STAFF ASSIGNMENTS (JABATAN)
+//////////////////////////////////////////////////////////
+
+model StaffAssignment {
+  id          String   @id @default(uuid())
+
+  userId      String
+  position    Position
+  periodId    String
+  classId     String?
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period      AcademicPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  class       SchoolClass?   @relation(fields: [classId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, position, periodId, classId])
+  @@map("staff_assignments")
+}
+
+//////////////////////////////////////////////////////////
+// DAILY ATTENDANCES (ABSENSI KELAS WALI KELAS)
+//////////////////////////////////////////////////////////
+
+model DailyAttendance {
+  id            String   @id @default(uuid())
+
+  classId       String
+  studentId     String
+  date          DateTime @db.Date
+
+  status        AttendanceStatus @default(present)
+  note          String?
+
+  periodId      String?
+  recordedById  String?
+
+  class         SchoolClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student       Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+  recordedBy    User? @relation("DailyAttendanceRecorder", fields: [recordedById], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@unique([classId, studentId, date])
+  @@map("daily_attendances")
+}
+
+//////////////////////////////////////////////////////////
+// VIOLATIONS (PELANGGARAN SISWA)
+//////////////////////////////////////////////////////////
+
+model Violation {
+  id            String   @id @default(uuid())
+
+  studentId     String
+  reportedById  String
+  periodId      String?
+
+  category      String
+  description   String   @db.Text
+  points        Int      @default(0)
+  action        String?
+  date          DateTime @db.Date
+  status        ViolationStatus @default(reported)
+  followUp      String?
+
+  student       Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reportedBy    User    @relation("ViolationReporter", fields: [reportedById], references: [id], onDelete: Cascade)
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@map("violations")
 }

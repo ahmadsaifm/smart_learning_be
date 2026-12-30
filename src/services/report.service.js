@@ -1,10 +1,10 @@
 const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
 
-function teachingWhere(actor, filters) {
+function teachingWhere(actor, filters, ignoreTeacher = false) {
   const where = {};
 
-  if (actor.role === "teacher") {
+  if (actor.role === "teacher" && !ignoreTeacher) {
     where.teacher = { userId: actor.id };
   }
 
@@ -15,9 +15,9 @@ function teachingWhere(actor, filters) {
   return where;
 }
 
-async function getScopeTeachings(actor, filters) {
+async function getScopeTeachings(actor, filters, ignoreTeacher = false) {
   return prisma.teaching.findMany({
-    where: teachingWhere(actor, filters),
+    where: teachingWhere(actor, filters, ignoreTeacher),
 
     select: {
       id: true,
@@ -42,29 +42,48 @@ async function getClassOrThrow(classId) {
   return schoolClass;
 }
 
-async function ensureTeacherClass(actor, classId) {
-  if (actor.role !== "teacher") return;
+async function resolveTeacherClassAccess(actor, classId) {
+  if (actor.role !== "teacher") return { homeroom: false };
 
-  const teaching = await prisma.teaching.findFirst({
-    where: {
-      classId,
-      teacher: { userId: actor.id },
-    },
-  });
+  const [teaching, homeroom] = await Promise.all([
+    prisma.teaching.findFirst({
+      where: {
+        classId,
+        teacher: { userId: actor.id },
+      },
+      select: { id: true },
+    }),
 
-  if (!teaching) {
+    prisma.staffAssignment.findFirst({
+      where: {
+        userId: actor.id,
+        position: "wali_kelas",
+        classId,
+        period: { isActive: true },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!teaching && !homeroom) {
     throw new AppError(403, "Anda tidak berhak melihat kelas ini");
   }
+
+  return { homeroom: Boolean(homeroom) };
 }
 
 exports.grades = async (actor, filters) => {
   const schoolClass = await getClassOrThrow(filters.classId);
-  await ensureTeacherClass(actor, filters.classId);
-  const teachings = await getScopeTeachings(actor, {
-    classId: filters.classId,
-    subjectId: filters.subjectId,
-    teachingId: filters.teachingId,
-  });
+  const { homeroom } = await resolveTeacherClassAccess(actor, filters.classId);
+  const teachings = await getScopeTeachings(
+    actor,
+    {
+      classId: filters.classId,
+      subjectId: filters.subjectId,
+      teachingId: filters.teachingId,
+    },
+    homeroom,
+  );
 
   const teachingIds = teachings.map((item) => item.id);
 
@@ -206,12 +225,16 @@ exports.grades = async (actor, filters) => {
 
 exports.attendance = async (actor, filters) => {
   const schoolClass = await getClassOrThrow(filters.classId);
-  await ensureTeacherClass(actor, filters.classId);
-  const teachings = await getScopeTeachings(actor, {
-    classId: filters.classId,
-    subjectId: filters.subjectId,
-    teachingId: filters.teachingId,
-  });
+  const { homeroom } = await resolveTeacherClassAccess(actor, filters.classId);
+  const teachings = await getScopeTeachings(
+    actor,
+    {
+      classId: filters.classId,
+      subjectId: filters.subjectId,
+      teachingId: filters.teachingId,
+    },
+    homeroom,
+  );
 
   const teachingIds = teachings.map((item) => item.id);
 

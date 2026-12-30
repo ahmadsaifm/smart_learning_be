@@ -22,4 +22,24 @@ function parseDate(value) {
   );
 }
 
-module.exports = { STATUSES, parseDate };
+function monthRange(value) {
+  const match = /^(\d{4})-(\d{2})$/.exec(String(value));
+
+  if (!match) {
+    throw new AppError(400, "Format bulan harus YYYY-MM");
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+
+  if (month < 1 || month > 12) {
+    throw new AppError(400, "Bulan tidak valid");
+  }
+
+  return {
+    gte: new Date(Date.UTC(year, month - 1, 1)),
+    lt: new Date(Date.UTC(year, month, 1)),
+  };
+}
+
+module.exports = { STATUSES, parseDate, monthRange };

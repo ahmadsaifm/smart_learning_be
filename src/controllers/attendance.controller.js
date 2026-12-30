@@ -5,6 +5,7 @@ exports.findAll = async (req, res) => {
   const result = await attendanceService.findAll(
     req.query.teachingId,
     req.query.date,
+    req.query.month,
   );
 
   res.json({

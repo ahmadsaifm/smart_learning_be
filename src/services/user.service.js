@@ -121,27 +121,58 @@ exports.findAll = async () => {
 //////////////////////////////////////////////////////////
 
 exports.findById = async (id) => {
-  return prisma.user.findUnique({
-    where: {
-      id,
-    },
+  const [user, activePeriod] = await Promise.all([
+    prisma.user.findUnique({
+      where: {
+        id,
+      },
 
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
 
-      teacher: true,
-      admin: true,
+        teacher: true,
+        admin: true,
 
-      student: {
-        include: {
-          class: true,
+        student: {
+          include: {
+            class: true,
+          },
+        },
+
+        staffAssignments: {
+          include: {
+            period: true,
+            class: true,
+          },
+
+          orderBy: {
+            createdAt: "asc",
+          },
         },
       },
-    },
-  });
+    }),
+
+    prisma.academicPeriod.findFirst({
+      where: { isActive: true },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!user) {
+    return null;
+  }
+
+  const activeAssignments = (user.staffAssignments || []).filter(
+    (assignment) => !activePeriod || assignment.periodId === activePeriod.id,
+  );
+
+  return {
+    ...user,
+    positions: [...new Set(activeAssignments.map((item) => item.position))],
+  };
 };
 
 //////////////////////////////////////////////////////////
