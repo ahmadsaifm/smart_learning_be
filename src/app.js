@@ -21,6 +21,7 @@ const periodRoutes = require("./routes/period.routes");
 const supervisionRoutes = require("./routes/supervision.routes");
 const uploadRoutes = require("./routes/upload.routes");
 const questionRoutes = require("./routes/question.routes");
+const reportRoutes = require("./routes/report.routes");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
@@ -47,6 +48,7 @@ app.get("/", (req, res) => {
       periods: "/periods",
       supervisions: "/supervisions",
       uploads: "/uploads",
+      reports: "/reports",
     },
   });
 });
@@ -66,6 +68,7 @@ app.use("/attendances", attendanceRoutes);
 app.use("/journals", journalRoutes);
 app.use("/periods", periodRoutes);
 app.use("/supervisions", supervisionRoutes);
+app.use("/reports", reportRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
