@@ -35,3 +35,12 @@ exports.materials = async (req, res) => {
     data: result,
   });
 };
+
+exports.inventory = async (req, res) => {
+  const result = await monitoringService.inventory(req.user);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};

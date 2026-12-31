@@ -8,5 +8,6 @@ router.get("/attendance", monitoringController.attendance);
 router.get("/students", monitoringController.students);
 router.get("/kbm", monitoringController.kbm);
 router.get("/materials", monitoringController.materials);
+router.get("/inventory", monitoringController.inventory);
 
 module.exports = router;

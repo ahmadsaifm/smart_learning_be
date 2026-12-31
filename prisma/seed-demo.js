@@ -501,6 +501,91 @@ async function main() {
     ],
   });
 
+  await prisma.staffAssignment.create({
+    data: {
+      userId: budi.id,
+      position: "sarpras",
+      periodId: activePeriod.id,
+    },
+  });
+
+  await prisma.inventoryItem.createMany({
+    data: [
+      {
+        code: "INV-001",
+        name: "Proyektor Epson",
+        category: "Elektronik",
+        locationType: "school",
+        quantity: 2,
+        condition: "good",
+        acquiredAt: new Date("2024-07-10"),
+        note: "Disimpan di ruang rapat",
+      },
+      {
+        code: "INV-002",
+        name: "Papan Tulis",
+        category: "Furnitur",
+        locationType: "class",
+        classId: classes["X IPA 1 (Demo)"].id,
+        quantity: 1,
+        condition: "good",
+        acquiredAt: new Date("2024-07-15"),
+      },
+      {
+        code: "INV-003",
+        name: "Komputer Praktik",
+        category: "Elektronik",
+        locationType: "school",
+        quantity: 10,
+        condition: "good",
+        acquiredAt: new Date("2025-01-20"),
+        note: "Lab Komputer",
+      },
+      {
+        code: "INV-004",
+        name: "Kursi Siswa",
+        category: "Furnitur",
+        locationType: "class",
+        classId: classes["X IPA 1 (Demo)"].id,
+        quantity: 30,
+        condition: "minor_damage",
+        acquiredAt: new Date("2024-07-15"),
+        note: "5 kursi perlu dirapikan",
+      },
+      {
+        code: "INV-005",
+        name: "Meja Guru",
+        category: "Furnitur",
+        locationType: "school",
+        quantity: 2,
+        condition: "broken",
+        acquiredAt: new Date("2022-07-01"),
+        note: "Perlu perbaikan",
+      },
+    ],
+  });
+
+  await prisma.procurementRequest.createMany({
+    data: [
+      {
+        requestedById: budi.id,
+        periodId: activePeriod.id,
+        title: "Pengadaan 10 Laptop Praktik",
+        description: "Penambahan perangkat untuk lab komputer.",
+        estimatedCost: 85000000,
+        status: "submitted",
+      },
+      {
+        requestedById: budi.id,
+        periodId: activePeriod.id,
+        title: "Perbaikan Atap Laboratorium",
+        description: "Atap bocor di sisi barat ruang laboratorium.",
+        estimatedCost: 7500000,
+        status: "draft",
+      },
+    ],
+  });
+
   const summary = {
     periods: await prisma.academicPeriod.count(),
     classes: await prisma.schoolClass.count(),
@@ -516,6 +601,8 @@ async function main() {
     supervisions: await prisma.supervision.count(),
     schedules: await prisma.schedule.count(),
     teachingDocuments: await prisma.teachingDocument.count(),
+    inventoryItems: await prisma.inventoryItem.count(),
+    procurementRequests: await prisma.procurementRequest.count(),
   };
 
   console.log("Seed demo selesai.");

@@ -372,3 +372,56 @@ exports.materials = async (actor, filters = {}) => {
     orderBy: { createdAt: "desc" },
   });
 };
+
+exports.inventory = async (actor) => {
+  if (!(await hasAnyPosition(actor, "sarpras", "kepala_sekolah"))) {
+    throw new AppError(
+      403,
+      "Anda tidak berhak melihat monitoring inventaris",
+    );
+  }
+
+  const items = await prisma.inventoryItem.findMany({
+    include: { class: { select: { id: true, name: true } } },
+  });
+
+  const summary = {
+    totalRecords: items.length,
+    totalQuantity: 0,
+    byCondition: { good: 0, minor_damage: 0, broken: 0 },
+    byLocation: { school: 0, class: 0 },
+  };
+
+  const classMap = new Map();
+
+  for (const item of items) {
+    summary.totalQuantity += item.quantity;
+
+    if (summary.byCondition[item.condition] !== undefined) {
+      summary.byCondition[item.condition] += item.quantity;
+    }
+
+    summary.byLocation[item.locationType] =
+      (summary.byLocation[item.locationType] || 0) + item.quantity;
+
+    if (item.locationType === "class" && item.classId) {
+      const entry = classMap.get(item.classId) || {
+        classId: item.classId,
+        className: item.class?.name || "-",
+        quantity: 0,
+        items: 0,
+      };
+
+      entry.quantity += item.quantity;
+      entry.items += 1;
+      classMap.set(item.classId, entry);
+    }
+  }
+
+  return {
+    summary,
+    byClass: [...classMap.values()].sort((a, b) =>
+      a.className.localeCompare(b.className),
+    ),
+  };
+};

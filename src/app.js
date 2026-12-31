@@ -28,6 +28,8 @@ const violationRoutes = require("./routes/violation.routes");
 const monitoringRoutes = require("./routes/monitoring.routes");
 const scheduleRoutes = require("./routes/schedule.routes");
 const teachingDocumentRoutes = require("./routes/teachingDocument.routes");
+const inventoryItemRoutes = require("./routes/inventoryItem.routes");
+const procurementRoutes = require("./routes/procurement.routes");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
@@ -61,6 +63,9 @@ app.get("/", (req, res) => {
       monitoring: "/monitoring",
       schedules: "/schedules",
       teachingDocuments: "/teaching-documents",
+      inventoryItems: "/inventory-items",
+      procurementRequests: "/procurement-requests",
+      monitoringInventory: "/monitoring/inventory",
     },
   });
 });
@@ -87,6 +92,8 @@ app.use("/violations", violationRoutes);
 app.use("/monitoring", monitoringRoutes);
 app.use("/schedules", scheduleRoutes);
 app.use("/teaching-documents", teachingDocumentRoutes);
+app.use("/inventory-items", inventoryItemRoutes);
+app.use("/procurement-requests", procurementRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

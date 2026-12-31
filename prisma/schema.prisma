@@ -69,6 +69,24 @@ enum TeachingDocumentStatus {
   rejected
 }
 
+enum InventoryLocationType {
+  school
+  class
+}
+
+enum InventoryCondition {
+  good
+  minor_damage
+  broken
+}
+
+enum ProcurementStatus {
+  draft
+  submitted
+  approved
+  rejected
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -94,6 +112,7 @@ model User {
 
   recordedDailyAttendances DailyAttendance[] @relation("DailyAttendanceRecorder")
   violationsReported       Violation[] @relation("ViolationReporter")
+  procurementRequests      ProcurementRequest[] @relation("ProcurementRequester")
 
   createdAt   DateTime @default(now())
 
@@ -182,6 +201,7 @@ model SchoolClass {
   staffAssignments StaffAssignment[]
 
   dailyAttendances DailyAttendance[]
+  inventoryItems   InventoryItem[]
 
   createdAt     DateTime @default(now())
 
@@ -397,6 +417,7 @@ model AcademicPeriod {
   violations       Violation[]
   schedules        Schedule[]
   documents        TeachingDocument[]
+  procurementRequests ProcurementRequest[]
 
   createdAt    DateTime @default(now())
 
@@ -599,4 +620,52 @@ model TeachingDocument {
   createdAt     DateTime @default(now())
 
   @@map("teaching_documents")
+}
+
+//////////////////////////////////////////////////////////
+// INVENTORY ITEMS (SARPRAS)
+//////////////////////////////////////////////////////////
+
+model InventoryItem {
+  id            String @id @default(uuid())
+
+  code          String @unique
+  name          String
+  category      String?
+
+  locationType  InventoryLocationType @default(school)
+  classId       String?
+  quantity      Int @default(1)
+  condition     InventoryCondition @default(good)
+  acquiredAt    DateTime? @db.Date
+  note          String?
+
+  class         SchoolClass? @relation(fields: [classId], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime @default(now())
+
+  @@map("inventory_items")
+}
+
+//////////////////////////////////////////////////////////
+// PROCUREMENT REQUESTS (PENGADAAN BARANG)
+//////////////////////////////////////////////////////////
+
+model ProcurementRequest {
+  id            String @id @default(uuid())
+
+  requestedById String
+  periodId      String?
+
+  title         String
+  description   String? @db.Text
+  estimatedCost Int @default(0)
+  status        ProcurementStatus @default(draft)
+
+  requestedBy   User @relation("ProcurementRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@map("procurement_requests")
 }
