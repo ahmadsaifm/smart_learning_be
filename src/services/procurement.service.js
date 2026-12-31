@@ -2,6 +2,7 @@ const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
 const { resolvePeriodId } = require("../utils/resolvePeriod");
 const { hasAnyPosition } = require("../utils/positions");
+const approvalFlow = require("./approvalFlow");
 
 const EDITABLE_STATUSES = ["draft", "submitted"];
 
@@ -92,10 +93,24 @@ exports.create = async (actor, payload) => {
 
   const data = await buildData(payload);
 
-  return prisma.procurementRequest.create({
+  const created = await prisma.procurementRequest.create({
     data: { ...data, requestedById: actor.id },
     include,
   });
+
+  if (created.status === "submitted") {
+    await approvalFlow.ensureRequest(prisma, {
+      requesterId: actor.id,
+      type: "procurement",
+      title: `Pengadaan: ${created.title}`,
+      description: created.description,
+      refModel: "ProcurementRequest",
+      refId: created.id,
+      periodId: created.periodId,
+    });
+  }
+
+  return created;
 };
 
 exports.update = async (actor, id, payload) => {
@@ -109,9 +124,23 @@ exports.update = async (actor, id, payload) => {
 
   const data = await buildData(payload, existing);
 
-  return prisma.procurementRequest.update({
+  const updated = await prisma.procurementRequest.update({
     where: { id },
     data,
     include,
   });
+
+  if (updated.status === "submitted") {
+    await approvalFlow.ensureRequest(prisma, {
+      requesterId: actor.id,
+      type: "procurement",
+      title: `Pengadaan: ${updated.title}`,
+      description: updated.description,
+      refModel: "ProcurementRequest",
+      refId: updated.id,
+      periodId: updated.periodId,
+    });
+  }
+
+  return updated;
 };

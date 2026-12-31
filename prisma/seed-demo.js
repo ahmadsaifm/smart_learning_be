@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const bcrypt = require("bcrypt");
 const prisma = require("../src/prisma/client");
+const approvalFlow = require("../src/services/approvalFlow");
 
 const DEMO_PASSWORD = "Demo123!";
 
@@ -501,12 +502,35 @@ async function main() {
     ],
   });
 
-  await prisma.staffAssignment.create({
-    data: {
-      userId: budi.id,
-      position: "sarpras",
-      periodId: activePeriod.id,
-    },
+  await prisma.staffAssignment.createMany({
+    data: [
+      {
+        userId: budi.id,
+        position: "sarpras",
+        periodId: activePeriod.id,
+      },
+      {
+        userId: budi.id,
+        position: "bp_bk",
+        periodId: activePeriod.id,
+      },
+      {
+        userId: budi.id,
+        position: "kesiswaan",
+        periodId: activePeriod.id,
+      },
+      {
+        userId: siti.id,
+        position: "wali_kelas",
+        classId: classes["XI IPS 1 (Demo)"].id,
+        periodId: activePeriod.id,
+      },
+      {
+        userId: ahmad.id,
+        position: "kepala_sekolah",
+        periodId: activePeriod.id,
+      },
+    ],
   });
 
   await prisma.inventoryItem.createMany({
@@ -586,6 +610,47 @@ async function main() {
     ],
   });
 
+  const submittedDocs = await prisma.teachingDocument.findMany({
+    where: { status: "submitted" },
+    include: { teaching: { include: { teacher: true } } },
+  });
+
+  for (const doc of submittedDocs) {
+    await approvalFlow.createRequest(prisma, {
+      requesterId: doc.teaching.teacher.userId,
+      type: "teaching_document",
+      title: `Dokumen pembelajaran: ${doc.title}`,
+      description: doc.type,
+      refModel: "TeachingDocument",
+      refId: doc.id,
+      periodId: activePeriod.id,
+    });
+  }
+
+  const submittedProcurement = await prisma.procurementRequest.findFirst({
+    where: { status: "submitted" },
+  });
+
+  if (submittedProcurement) {
+    await approvalFlow.createRequest(prisma, {
+      requesterId: budi.id,
+      type: "procurement",
+      title: `Pengadaan: ${submittedProcurement.title}`,
+      description: submittedProcurement.description,
+      refModel: "ProcurementRequest",
+      refId: submittedProcurement.id,
+      periodId: activePeriod.id,
+    });
+  }
+
+  await approvalFlow.createRequest(prisma, {
+    requesterId: siti.id,
+    type: "class_activity",
+    title: "Studi lapangan kelas XI IPS 1",
+    description: "Kunjungan industri untuk mata pelajaran terkait.",
+    periodId: activePeriod.id,
+  });
+
   const summary = {
     periods: await prisma.academicPeriod.count(),
     classes: await prisma.schoolClass.count(),
@@ -603,6 +668,8 @@ async function main() {
     teachingDocuments: await prisma.teachingDocument.count(),
     inventoryItems: await prisma.inventoryItem.count(),
     procurementRequests: await prisma.procurementRequest.count(),
+    approvalRequests: await prisma.approvalRequest.count(),
+    notifications: await prisma.notification.count(),
   };
 
   console.log("Seed demo selesai.");

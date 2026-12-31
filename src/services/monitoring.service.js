@@ -425,3 +425,139 @@ exports.inventory = async (actor) => {
     ),
   };
 };
+
+exports.overview = async (actor) => {
+  if (!(await hasAnyPosition(actor, "kepala_sekolah"))) {
+    throw new AppError(403, "Anda tidak berhak melihat ringkasan sekolah");
+  }
+
+  const activePeriod = await prisma.academicPeriod.findFirst({
+    where: { isActive: true },
+    select: { id: true, name: true },
+  });
+
+  const [
+    users,
+    teachers,
+    students,
+    classes,
+    teachings,
+    materials,
+    assignments,
+    submissions,
+    attendances,
+    journals,
+    documents,
+    schedules,
+    violationGroups,
+    procurementGroups,
+    approvalGroups,
+    inventoryItems,
+    recentAudit,
+  ] = await Promise.all([
+    prisma.user.count(),
+    prisma.teacher.count(),
+    prisma.student.count(),
+    prisma.schoolClass.count(),
+    prisma.teaching.count(),
+    prisma.material.count(),
+    prisma.assignment.count(),
+    prisma.submission.count(),
+    prisma.attendance.count(),
+    prisma.teachingJournal.count(),
+    prisma.teachingDocument.count(),
+    prisma.schedule.count(),
+    prisma.violation.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.procurementRequest.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+      _sum: { estimatedCost: true },
+    }),
+    prisma.approvalRequest.groupBy({ by: ["status"], _count: { _all: true } }),
+    prisma.inventoryItem.findMany({
+      select: { quantity: true, condition: true, locationType: true },
+    }),
+    prisma.auditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 10,
+      include: { user: { select: { id: true, name: true } } },
+    }),
+  ]);
+
+  const violations = { reported: 0, in_progress: 0, resolved: 0 };
+
+  for (const row of violationGroups) {
+    violations[row.status] = row._count._all;
+  }
+
+  const procurement = {
+    draft: 0,
+    submitted: 0,
+    approved: 0,
+    rejected: 0,
+    estimatedCost: { draft: 0, submitted: 0, approved: 0, rejected: 0 },
+  };
+
+  for (const row of procurementGroups) {
+    procurement[row.status] = row._count._all;
+    procurement.estimatedCost[row.status] = row._sum?.estimatedCost || 0;
+  }
+
+  const approvals = { pending: 0, approved: 0, rejected: 0 };
+
+  for (const row of approvalGroups) {
+    approvals[row.status] = row._count._all;
+  }
+
+  const inventory = {
+    totalQuantity: 0,
+    good: 0,
+    minor_damage: 0,
+    broken: 0,
+    school: 0,
+    class: 0,
+  };
+
+  for (const item of inventoryItems) {
+    inventory.totalQuantity += item.quantity;
+
+    if (inventory[item.condition] !== undefined) {
+      inventory[item.condition] += item.quantity;
+    }
+
+    if (inventory[item.locationType] !== undefined) {
+      inventory[item.locationType] += item.quantity;
+    }
+  }
+
+  return {
+    period: activePeriod,
+    counts: {
+      users,
+      teachers,
+      students,
+      classes,
+      teachings,
+      materials,
+      assignments,
+      submissions,
+      attendances,
+      journals,
+      documents,
+      schedules,
+    },
+    violations,
+    procurement,
+    approvals,
+    inventory,
+    recentAudit: recentAudit.map((row) => ({
+      id: row.id,
+      action: row.action,
+      entity: row.entity,
+      entityId: row.entityId,
+      meta: row.meta,
+      createdAt: row.createdAt,
+      user: row.user,
+    })),
+  };
+};

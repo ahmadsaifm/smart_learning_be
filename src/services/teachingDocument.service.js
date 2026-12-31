@@ -3,6 +3,7 @@ const AppError = require("../utils/appError");
 const { resolvePeriodId } = require("../utils/resolvePeriod");
 const { ensureTeachingAccess } = require("../utils/teachingAccess");
 const { hasAnyPosition } = require("../utils/positions");
+const approvalFlow = require("./approvalFlow");
 
 const STATUSES = ["draft", "submitted", "approved", "rejected"];
 
@@ -94,7 +95,7 @@ exports.create = async (actor, payload) => {
     status = payload.status;
   }
 
-  return prisma.teachingDocument.create({
+  const created = await prisma.teachingDocument.create({
     data: {
       teachingId: payload.teachingId,
       periodId,
@@ -105,6 +106,26 @@ exports.create = async (actor, payload) => {
     },
     include,
   });
+
+  if (actor.role === "teacher" && status === "submitted") {
+    await approvalFlow.ensureRequest(prisma, {
+      requesterId: actor.id,
+      type: "teaching_document",
+      title: `Dokumen pembelajaran: ${created.title}`,
+      description: [
+        created.type,
+        created.teaching?.subject?.name,
+        created.teaching?.class?.name,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      refModel: "TeachingDocument",
+      refId: created.id,
+      periodId,
+    });
+  }
+
+  return created;
 };
 
 exports.update = async (actor, id, payload) => {
@@ -138,7 +159,7 @@ exports.update = async (actor, id, payload) => {
   const periodId =
     payload.periodId ?? existing.periodId ?? (await resolvePeriodId());
 
-  return prisma.teachingDocument.update({
+  const updated = await prisma.teachingDocument.update({
     where: { id },
     data: {
       teachingId,
@@ -159,6 +180,26 @@ exports.update = async (actor, id, payload) => {
     },
     include,
   });
+
+  if (actor.role === "teacher" && updated.status === "submitted") {
+    await approvalFlow.ensureRequest(prisma, {
+      requesterId: actor.id,
+      type: "teaching_document",
+      title: `Dokumen pembelajaran: ${updated.title}`,
+      description: [
+        updated.type,
+        updated.teaching?.subject?.name,
+        updated.teaching?.class?.name,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      refModel: "TeachingDocument",
+      refId: updated.id,
+      periodId,
+    });
+  }
+
+  return updated;
 };
 
 exports.remove = async (actor, id) => {

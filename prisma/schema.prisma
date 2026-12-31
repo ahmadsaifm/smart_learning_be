@@ -87,6 +87,20 @@ enum ProcurementStatus {
   rejected
 }
 
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ApprovalType {
+  teaching_document
+  procurement
+  class_activity
+  violation_handling
+  program_report
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -113,6 +127,10 @@ model User {
   recordedDailyAttendances DailyAttendance[] @relation("DailyAttendanceRecorder")
   violationsReported       Violation[] @relation("ViolationReporter")
   procurementRequests      ProcurementRequest[] @relation("ProcurementRequester")
+  approvalRequests         ApprovalRequest[] @relation("ApprovalRequester")
+  approvalSteps            ApprovalStep[] @relation("ApprovalStepApprover")
+  auditLogs                AuditLog[] @relation("AuditLogs")
+  notifications            Notification[] @relation("Notifications")
 
   createdAt   DateTime @default(now())
 
@@ -418,6 +436,7 @@ model AcademicPeriod {
   schedules        Schedule[]
   documents        TeachingDocument[]
   procurementRequests ProcurementRequest[]
+  approvalRequests ApprovalRequest[]
 
   createdAt    DateTime @default(now())
 
@@ -668,4 +687,85 @@ model ProcurementRequest {
   createdAt     DateTime @default(now())
 
   @@map("procurement_requests")
+}
+
+//////////////////////////////////////////////////////////
+// APPROVAL REQUESTS & STEPS
+//////////////////////////////////////////////////////////
+
+model ApprovalRequest {
+  id            String @id @default(uuid())
+
+  requesterId   String
+  periodId      String?
+
+  type          ApprovalType
+  title         String
+  description   String? @db.Text
+
+  refModel      String?
+  refId         String?
+  status        ApprovalStatus @default(pending)
+
+  requester     User @relation("ApprovalRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+  steps         ApprovalStep[]
+
+  createdAt     DateTime @default(now())
+
+  @@map("approval_requests")
+}
+
+model ApprovalStep {
+  id                String @id @default(uuid())
+
+  requestId         String
+  approverPosition  Position
+  order             Int
+  approverId        String?
+  status            ApprovalStatus @default(pending)
+  note              String? @db.Text
+  decidedAt         DateTime?
+
+  request           ApprovalRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  approver          User? @relation("ApprovalStepApprover", fields: [approverId], references: [id])
+
+  @@unique([requestId, order])
+  @@map("approval_steps")
+}
+
+//////////////////////////////////////////////////////////
+// AUDIT LOGS & NOTIFICATIONS
+//////////////////////////////////////////////////////////
+
+model AuditLog {
+  id            String @id @default(uuid())
+
+  userId        String
+  action        String
+  entity        String
+  entityId      String?
+  meta          Json?
+
+  user          User @relation("AuditLogs", fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+
+  @@map("audit_logs")
+}
+
+model Notification {
+  id            String @id @default(uuid())
+
+  userId        String
+  title         String
+  message       String @db.Text
+  link          String?
+  readAt        DateTime?
+
+  user          User @relation("Notifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+
+  @@map("notifications")
 }

@@ -44,3 +44,12 @@ exports.inventory = async (req, res) => {
     data: result,
   });
 };
+
+exports.overview = async (req, res) => {
+  const result = await monitoringService.overview(req.user);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};

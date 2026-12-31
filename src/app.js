@@ -30,10 +30,15 @@ const scheduleRoutes = require("./routes/schedule.routes");
 const teachingDocumentRoutes = require("./routes/teachingDocument.routes");
 const inventoryItemRoutes = require("./routes/inventoryItem.routes");
 const procurementRoutes = require("./routes/procurement.routes");
+const approvalRoutes = require("./routes/approval.routes");
+const notificationRoutes = require("./routes/notification.routes");
+const auditLogRoutes = require("./routes/auditLog.routes");
+const auditMiddleware = require("./middlewares/audit.middleware");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
 app.use(express.json());
+app.use(auditMiddleware);
 
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
@@ -66,6 +71,10 @@ app.get("/", (req, res) => {
       inventoryItems: "/inventory-items",
       procurementRequests: "/procurement-requests",
       monitoringInventory: "/monitoring/inventory",
+      approvals: "/approvals",
+      notifications: "/notifications",
+      auditLogs: "/audit-logs",
+      monitoringOverview: "/monitoring/overview",
     },
   });
 });
@@ -94,6 +103,9 @@ app.use("/schedules", scheduleRoutes);
 app.use("/teaching-documents", teachingDocumentRoutes);
 app.use("/inventory-items", inventoryItemRoutes);
 app.use("/procurement-requests", procurementRoutes);
+app.use("/approvals", approvalRoutes);
+app.use("/notifications", notificationRoutes);
+app.use("/audit-logs", auditLogRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
