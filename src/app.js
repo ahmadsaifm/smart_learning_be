@@ -26,6 +26,8 @@ const staffAssignmentRoutes = require("./routes/staffAssignment.routes");
 const dailyAttendanceRoutes = require("./routes/dailyAttendance.routes");
 const violationRoutes = require("./routes/violation.routes");
 const monitoringRoutes = require("./routes/monitoring.routes");
+const scheduleRoutes = require("./routes/schedule.routes");
+const teachingDocumentRoutes = require("./routes/teachingDocument.routes");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
 app.use(cors());
@@ -57,6 +59,8 @@ app.get("/", (req, res) => {
       dailyAttendances: "/daily-attendances",
       violations: "/violations",
       monitoring: "/monitoring",
+      schedules: "/schedules",
+      teachingDocuments: "/teaching-documents",
     },
   });
 });
@@ -81,6 +85,8 @@ app.use("/staff-assignments", staffAssignmentRoutes);
 app.use("/daily-attendances", dailyAttendanceRoutes);
 app.use("/violations", violationRoutes);
 app.use("/monitoring", monitoringRoutes);
+app.use("/schedules", scheduleRoutes);
+app.use("/teaching-documents", teachingDocumentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

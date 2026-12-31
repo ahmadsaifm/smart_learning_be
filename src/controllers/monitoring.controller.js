@@ -17,3 +17,21 @@ exports.students = async (req, res) => {
     data: result,
   });
 };
+
+exports.kbm = async (req, res) => {
+  const result = await monitoringService.kbm(req.user, req.query);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};
+
+exports.materials = async (req, res) => {
+  const result = await monitoringService.materials(req.user, req.query);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+};

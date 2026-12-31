@@ -419,6 +419,88 @@ async function main() {
     ],
   });
 
+  await prisma.staffAssignment.create({
+    data: {
+      userId: siti.id,
+      position: "kurikulum",
+      periodId: activePeriod.id,
+    },
+  });
+
+  await prisma.schedule.createMany({
+    data: [
+      {
+        teachingId: teachingMathX.id,
+        periodId: activePeriod.id,
+        dayOfWeek: 1,
+        startTime: "07:30",
+        endTime: "09:00",
+        room: "Ruang X IPA 1",
+      },
+      {
+        teachingId: teachingMathX.id,
+        periodId: activePeriod.id,
+        dayOfWeek: 3,
+        startTime: "07:30",
+        endTime: "09:00",
+        room: "Ruang X IPA 1",
+      },
+      {
+        teachingId: teachingPhysX.id,
+        periodId: activePeriod.id,
+        dayOfWeek: 2,
+        startTime: "09:15",
+        endTime: "10:45",
+        room: "Lab Fisika",
+      },
+      {
+        teachingId: teachingMathXI.id,
+        periodId: activePeriod.id,
+        dayOfWeek: 4,
+        startTime: "07:30",
+        endTime: "09:00",
+        room: "Ruang XI IPA 1",
+      },
+      {
+        teachingId: teachingIndoXI.id,
+        periodId: activePeriod.id,
+        dayOfWeek: 5,
+        startTime: "09:15",
+        endTime: "10:45",
+        room: "Ruang XI IPS 1",
+      },
+    ],
+  });
+
+  await prisma.teachingDocument.createMany({
+    data: [
+      {
+        teachingId: teachingMathX.id,
+        periodId: activePeriod.id,
+        title: "RPP Persamaan Linear",
+        type: "rpp",
+        fileUrl: "https://example.com/dokumen/rpp-persamaan-linear.pdf",
+        status: "approved",
+      },
+      {
+        teachingId: teachingMathX.id,
+        periodId: activePeriod.id,
+        title: "Modul Ajar Aljabar",
+        type: "modul",
+        fileUrl: "https://example.com/dokumen/modul-aljabar.pdf",
+        status: "submitted",
+      },
+      {
+        teachingId: teachingPhysX.id,
+        periodId: activePeriod.id,
+        title: "RPP Hukum Newton",
+        type: "rpp",
+        fileUrl: "https://example.com/dokumen/rpp-hukum-newton.pdf",
+        status: "submitted",
+      },
+    ],
+  });
+
   const summary = {
     periods: await prisma.academicPeriod.count(),
     classes: await prisma.schoolClass.count(),
@@ -432,6 +514,8 @@ async function main() {
     attendances: await prisma.attendance.count(),
     journals: await prisma.teachingJournal.count(),
     supervisions: await prisma.supervision.count(),
+    schedules: await prisma.schedule.count(),
+    teachingDocuments: await prisma.teachingDocument.count(),
   };
 
   console.log("Seed demo selesai.");

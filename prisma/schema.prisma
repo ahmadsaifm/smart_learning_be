@@ -62,6 +62,13 @@ enum ViolationStatus {
   resolved
 }
 
+enum TeachingDocumentStatus {
+  draft
+  submitted
+  approved
+  rejected
+}
+
 //////////////////////////////////////////////////////
 // USERS
 //////////////////////////////////////////////////////
@@ -221,6 +228,9 @@ model Teaching {
   attendances   Attendance[]
 
   journals      TeachingJournal[]
+
+  schedules     Schedule[]
+  documents     TeachingDocument[]
 
   createdAt     DateTime @default(now())
 
@@ -385,6 +395,8 @@ model AcademicPeriod {
 
   dailyAttendances DailyAttendance[]
   violations       Violation[]
+  schedules        Schedule[]
+  documents        TeachingDocument[]
 
   createdAt    DateTime @default(now())
 
@@ -540,4 +552,51 @@ model Violation {
   createdAt     DateTime @default(now())
 
   @@map("violations")
+}
+
+//////////////////////////////////////////////////////////
+// SCHEDULES (JADWAL PELAJARAN)
+//////////////////////////////////////////////////////////
+
+model Schedule {
+  id            String @id @default(uuid())
+
+  teachingId    String
+  periodId      String?
+
+  dayOfWeek     Int
+  startTime     String
+  endTime       String
+  room          String?
+
+  teaching      Teaching @relation(fields: [teachingId], references: [id], onDelete: Cascade)
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@unique([teachingId, dayOfWeek, startTime])
+  @@map("schedules")
+}
+
+//////////////////////////////////////////////////////////
+// TEACHING DOCUMENTS (ADMINISTRASI PEMBELAJARAN GURU)
+//////////////////////////////////////////////////////////
+
+model TeachingDocument {
+  id            String @id @default(uuid())
+
+  teachingId    String
+  periodId      String?
+
+  title         String
+  type          String
+  fileUrl       String?
+  status        TeachingDocumentStatus @default(submitted)
+
+  teaching      Teaching @relation(fields: [teachingId], references: [id], onDelete: Cascade)
+  period        AcademicPeriod? @relation(fields: [periodId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  @@map("teaching_documents")
 }

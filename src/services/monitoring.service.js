@@ -167,3 +167,208 @@ exports.students = async (actor, filters = {}) => {
     ),
   };
 };
+
+exports.kbm = async (actor, filters = {}) => {
+  if (!(await hasAnyPosition(actor, "kurikulum", "kepala_sekolah"))) {
+    throw new AppError(403, "Anda tidak berhak melihat monitoring KBM");
+  }
+
+  const teachingWhere = {};
+
+  if (filters.classId) teachingWhere.classId = filters.classId;
+  if (filters.subjectId) teachingWhere.subjectId = filters.subjectId;
+  if (filters.teacherId) teachingWhere.teacherId = filters.teacherId;
+
+  const teachings = await prisma.teaching.findMany({
+    where: teachingWhere,
+    include: {
+      teacher: { include: { user: { select: { id: true, name: true } } } },
+      subject: true,
+      class: true,
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const ids = teachings.map((item) => item.id);
+  const emptySummary = {
+    teachings: 0,
+    meetings: 0,
+    attendanceRecords: 0,
+    journals: 0,
+    documents: 0,
+    materials: 0,
+    assignments: 0,
+  };
+
+  if (ids.length === 0) {
+    return { periodId: filters.periodId || null, teachings: [], summary: emptySummary };
+  }
+
+  const periodId = filters.periodId || undefined;
+  const periodFilter = periodId ? { periodId } : {};
+
+  const materialWhere = { teachingId: { in: ids } };
+
+  if (periodId) {
+    const period = await prisma.academicPeriod.findUnique({
+      where: { id: periodId },
+      select: { startDate: true, endDate: true },
+    });
+
+    if (period) {
+      materialWhere.createdAt = {
+        gte: period.startDate,
+        lte: period.endDate,
+      };
+    }
+  }
+
+  const [attendances, journals, documents, materials, assignments] =
+    await Promise.all([
+      prisma.attendance.findMany({
+        where: { teachingId: { in: ids }, ...periodFilter },
+        select: { teachingId: true, date: true },
+      }),
+      prisma.teachingJournal.findMany({
+        where: { teachingId: { in: ids }, ...periodFilter },
+        select: { teachingId: true },
+      }),
+      prisma.teachingDocument.findMany({
+        where: { teachingId: { in: ids }, ...periodFilter },
+        select: { teachingId: true },
+      }),
+      prisma.material.findMany({
+        where: materialWhere,
+        select: { teachingId: true },
+      }),
+      prisma.assignment.findMany({
+        where: { teachingId: { in: ids }, ...periodFilter },
+        select: { teachingId: true },
+      }),
+    ]);
+
+  const stats = new Map();
+  const ensureStats = (id) => {
+    if (!stats.has(id)) {
+      stats.set(id, {
+        dates: new Set(),
+        attendanceRecords: 0,
+        journals: 0,
+        documents: 0,
+        materials: 0,
+        assignments: 0,
+      });
+    }
+
+    return stats.get(id);
+  };
+
+  for (const item of attendances) {
+    const entry = ensureStats(item.teachingId);
+    entry.attendanceRecords += 1;
+    entry.dates.add(String(item.date).slice(0, 10));
+  }
+
+  for (const item of journals) ensureStats(item.teachingId).journals += 1;
+  for (const item of documents) ensureStats(item.teachingId).documents += 1;
+  for (const item of materials) ensureStats(item.teachingId).materials += 1;
+  for (const item of assignments) ensureStats(item.teachingId).assignments += 1;
+
+  const rows = teachings.map((teaching) => {
+    const entry = stats.get(teaching.id);
+
+    return {
+      id: teaching.id,
+      teacher: {
+        id: teaching.teacher?.user?.id,
+        name: teaching.teacher?.user?.name,
+      },
+      subject: {
+        id: teaching.subject?.id,
+        name: teaching.subject?.name,
+      },
+      class: {
+        id: teaching.class?.id,
+        name: teaching.class?.name,
+      },
+      meetings: entry ? entry.dates.size : 0,
+      attendanceRecords: entry?.attendanceRecords || 0,
+      journals: entry?.journals || 0,
+      documents: entry?.documents || 0,
+      materials: entry?.materials || 0,
+      assignments: entry?.assignments || 0,
+    };
+  });
+
+  return {
+    periodId: periodId || null,
+    teachings: rows,
+    summary: {
+      teachings: rows.length,
+      meetings: rows.reduce((total, row) => total + row.meetings, 0),
+      attendanceRecords: rows.reduce(
+        (total, row) => total + row.attendanceRecords,
+        0,
+      ),
+      journals: rows.reduce((total, row) => total + row.journals, 0),
+      documents: rows.reduce((total, row) => total + row.documents, 0),
+      materials: rows.reduce((total, row) => total + row.materials, 0),
+      assignments: rows.reduce((total, row) => total + row.assignments, 0),
+    },
+  };
+};
+
+exports.materials = async (actor, filters = {}) => {
+  if (!(await hasAnyPosition(actor, "kurikulum", "kepala_sekolah"))) {
+    throw new AppError(
+      403,
+      "Anda tidak berhak melihat monitoring materi",
+    );
+  }
+
+  const where = {};
+
+  if (filters.teachingId) where.teachingId = filters.teachingId;
+
+  if (filters.periodId) {
+    const period = await prisma.academicPeriod.findUnique({
+      where: { id: filters.periodId },
+      select: { startDate: true, endDate: true },
+    });
+
+    if (!period) {
+      throw new AppError(404, "Tahun ajaran tidak ditemukan");
+    }
+
+    where.createdAt = {
+      gte: period.startDate,
+      lte: period.endDate,
+    };
+  }
+
+  const teachingFilter = {};
+
+  if (filters.classId) teachingFilter.classId = filters.classId;
+  if (filters.subjectId) teachingFilter.subjectId = filters.subjectId;
+  if (filters.teacherId) teachingFilter.teacherId = filters.teacherId;
+
+  if (Object.keys(teachingFilter).length > 0) {
+    where.teaching = teachingFilter;
+  }
+
+  return prisma.material.findMany({
+    where,
+    include: {
+      teaching: {
+        include: {
+          subject: true,
+          class: true,
+          teacher: {
+            include: { user: { select: { id: true, name: true } } },
+          },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+};
