@@ -1,12 +1,16 @@
 const prisma = require("../prisma/client");
 const bcrypt = require("bcrypt");
 const AppError = require("../utils/appError");
+const { validateEmail, validatePassword } = require("../utils/validation");
 
 //////////////////////////////////////////////////////////
 // CREATE USER
 //////////////////////////////////////////////////////////
 
 exports.create = async (payload) => {
+  validateEmail(payload.email);
+  validatePassword(payload.password);
+
   const hashedPassword = await bcrypt.hash(payload.password, 10);
 
   return prisma.$transaction(async (tx) => {
@@ -180,6 +184,8 @@ exports.findById = async (id) => {
 //////////////////////////////////////////////////////////
 
 exports.update = async (id, payload) => {
+  validateEmail(payload.email);
+
   return prisma.$transaction(async (tx) => {
     //////////////////////////////////////////////////////
     // GET USER

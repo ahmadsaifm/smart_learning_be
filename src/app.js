@@ -36,8 +36,14 @@ const auditLogRoutes = require("./routes/auditLog.routes");
 const auditMiddleware = require("./middlewares/audit.middleware");
 const { notFound, errorHandler } = require("./middlewares/error.middleware");
 
-app.use(cors());
-app.use(express.json());
+const corsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+  : null;
+
+app.use(cors(corsOrigins ? { origin: corsOrigins } : undefined));
+app.use(express.json({ limit: "1mb" }));
 app.use(auditMiddleware);
 
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
