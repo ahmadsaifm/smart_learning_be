@@ -13,11 +13,13 @@ const TYPE_LABELS = {
 };
 
 const POSITION_LABELS = {
+  guru: "Guru mapel",
   wali_kelas: "Wali kelas",
-  bp_bk: "BP/BK",
-  kurikulum: "Kurikulum",
-  kesiswaan: "Kesiswaan",
-  sarpras: "Sarpras",
+  bp_bk: "Wakasek BP/BK",
+  kurikulum: "Wakasek Kurikulum",
+  kesiswaan: "Wakasek Kesiswaan",
+  sarpras: "Wakasek Sarpras",
+  kepala_program: "Kepala program",
   kepala_sekolah: "Kepala sekolah",
 };
 
@@ -30,7 +32,13 @@ const MANUAL_TYPES = [
 const REQUIRED_POSITIONS = {
   class_activity: ["wali_kelas"],
   violation_handling: ["bp_bk"],
-  program_report: ["kurikulum", "kesiswaan", "sarpras", "bp_bk"],
+  program_report: [
+    "kurikulum",
+    "kesiswaan",
+    "sarpras",
+    "bp_bk",
+    "kepala_program",
+  ],
 };
 
 const APPROVER_POSITIONS = [

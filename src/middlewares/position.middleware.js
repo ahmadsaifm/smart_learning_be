@@ -11,6 +11,14 @@ function requirePosition(...positions) {
       return next();
     }
 
+    if (req.user.role === "kepala_sekolah") {
+      if (positions.includes("kepala_sekolah")) {
+        return next();
+      }
+
+      throw new AppError(403, "Akses ditolak: jabatan tidak sesuai");
+    }
+
     const activePeriod = await prisma.academicPeriod.findFirst({
       where: { isActive: true },
       select: { id: true },

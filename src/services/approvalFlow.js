@@ -51,7 +51,18 @@ async function notifyPosition(
     select: { userId: true },
   });
 
-  const userIds = [...new Set(assignments.map((item) => item.userId))].filter(
+  const candidateIds = assignments.map((item) => item.userId);
+
+  if (position === "kepala_sekolah") {
+    const principals = await client.user.findMany({
+      where: { role: "kepala_sekolah" },
+      select: { id: true },
+    });
+
+    candidateIds.push(...principals.map((item) => item.id));
+  }
+
+  const userIds = [...new Set(candidateIds)].filter(
     (userId) => userId !== excludeUserId,
   );
 

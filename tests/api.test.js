@@ -6,9 +6,9 @@ const app = require("../src/app");
 let server;
 let base;
 let adminToken;
+let principalToken;
 let budiToken;
 let sitiToken;
-let ahmadToken;
 let studentToken;
 const startedAt = new Date();
 const createdApprovalIds = [];
@@ -49,12 +49,17 @@ test.before(async () => {
   const admin = await login("admin@smartschool.local", "Admin#SmartSchool2026");
   assert.equal(admin.status, 200);
   adminToken = admin.data.token;
+  const principal = await login(
+    "kepala.sekolah@smartschool.local",
+    "Demo123!",
+  );
+  assert.equal(principal.status, 200);
+  principalToken = principal.data.token;
   budiToken = (await login("guru.matematika@smartschool.local", "Demo123!")).data.token;
   sitiToken = (await login("guru.fisika@smartschool.local", "Demo123!")).data.token;
-  ahmadToken = (await login("guru.bahasa@smartschool.local", "Demo123!")).data.token;
   studentToken = (await login("siswa1@smartschool.local", "Demo123!")).data.token;
 
-  assert.ok(adminToken && budiToken && sitiToken && ahmadToken && studentToken);
+  assert.ok(adminToken && principalToken && budiToken && sitiToken && studentToken);
 });
 
 test.after(async () => {
@@ -164,6 +169,56 @@ test("absensi: teachingId wajib dan siswa ditolak", async () => {
   assert.equal(forbidden.status, 403);
 });
 
+test("monitoring: rekap absensi kelas per bulan", async () => {
+  const classes = await request("GET", "/classes", adminToken);
+  assert.equal(classes.status, 200);
+  const classId = classes.data[0]?.id;
+  assert.ok(classId);
+
+  const invalid = await request(
+    "GET",
+    `/monitoring/attendance?classId=${classId}&month=2026-13`,
+    adminToken,
+  );
+  assert.equal(invalid.status, 400);
+
+  const valid = await request(
+    "GET",
+    `/monitoring/attendance?classId=${classId}&month=2026-12`,
+    adminToken,
+  );
+  assert.equal(valid.status, 200);
+  assert.equal(valid.data.month, "2026-12");
+  assert.ok(Array.isArray(valid.data.students));
+
+  const homeroomClass = classes.data.find(
+    (item) => item.name === "XI IPS 1 (Demo)",
+  );
+
+  if (homeroomClass) {
+    const waliView = await request(
+      "GET",
+      `/monitoring/attendance?classId=${homeroomClass.id}&month=2026-12`,
+      sitiToken,
+    );
+    assert.equal(waliView.status, 200);
+  }
+});
+
+test("kepala sekolah: akses khusus dan pengelolaan jabatan", async () => {
+  const overview = await request("GET", "/monitoring/overview", principalToken);
+  assert.equal(overview.status, 200);
+
+  const users = await request("GET", "/users", principalToken);
+  assert.equal(users.status, 200);
+
+  const staff = await request("GET", "/staff-assignments", principalToken);
+  assert.equal(staff.status, 200);
+
+  const teacherStaff = await request("GET", "/staff-assignments", budiToken);
+  assert.equal(teacherStaff.status, 403);
+});
+
 test("approval: alur dua tahap, notifikasi, dan audit log", async () => {
   const title = `TEST-Approval CI ${Date.now()}`;
 
@@ -198,7 +253,7 @@ test("approval: alur dua tahap, notifikasi, dan audit log", async () => {
   const rejectWithoutNote = await request(
     "PATCH",
     `/approvals/${created.data.id}/decide`,
-    ahmadToken,
+    principalToken,
     { decision: "rejected" },
   );
   assert.equal(rejectWithoutNote.status, 400);
@@ -206,7 +261,7 @@ test("approval: alur dua tahap, notifikasi, dan audit log", async () => {
   const stage2 = await request(
     "PATCH",
     `/approvals/${created.data.id}/decide`,
-    ahmadToken,
+    principalToken,
     { decision: "approved", note: "Disetujui kepala sekolah" },
   );
   assert.equal(stage2.status, 200);
@@ -215,7 +270,7 @@ test("approval: alur dua tahap, notifikasi, dan audit log", async () => {
   const decidedAgain = await request(
     "PATCH",
     `/approvals/${created.data.id}/decide`,
-    ahmadToken,
+    principalToken,
     { decision: "approved" },
   );
   assert.equal(decidedAgain.status, 400);

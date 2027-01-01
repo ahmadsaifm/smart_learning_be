@@ -1,6 +1,7 @@
 const prisma = require("../prisma/client");
 const AppError = require("../utils/appError");
 const { hasAnyPosition, isHomeroomOf } = require("../utils/positions");
+const { monthRange } = require("../utils/attendance");
 
 const EMPTY_COUNTS = { present: 0, late: 0, excused: 0, absent: 0 };
 
@@ -48,6 +49,7 @@ exports.attendance = async (actor, filters = {}) => {
 
   const recordWhere = { classId };
   if (periodId) recordWhere.periodId = periodId;
+  if (filters.month) recordWhere.date = monthRange(filters.month);
 
   const [students, records] = await Promise.all([
     prisma.student.findMany({
@@ -74,6 +76,7 @@ exports.attendance = async (actor, filters = {}) => {
 
   return {
     classInfo: { id: schoolClass.id, name: schoolClass.name },
+    month: filters.month || null,
     students: students.map((student) =>
       summarize(student, counts.get(student.id)),
     ),

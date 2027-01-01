@@ -3,6 +3,7 @@ const prisma = require("../prisma/client");
 async function getActivePositions(actor) {
   if (!actor) return [];
   if (actor.role === "admin") return ["admin"];
+  if (actor.role === "kepala_sekolah") return ["kepala_sekolah"];
   if (actor.role !== "teacher") return [];
 
   const activePeriod = await prisma.academicPeriod.findFirst({
@@ -17,7 +18,9 @@ async function getActivePositions(actor) {
     select: { position: true },
   });
 
-  return [...new Set(rows.map((row) => row.position))];
+  return [...new Set(rows.map((row) => row.position))].filter(
+    (position) => position !== "kepala_sekolah",
+  );
 }
 
 async function hasAnyPosition(actor, ...positions) {

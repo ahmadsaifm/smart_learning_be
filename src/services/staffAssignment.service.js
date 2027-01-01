@@ -9,7 +9,7 @@ const POSITIONS = [
   "kurikulum",
   "kesiswaan",
   "sarpras",
-  "kepala_sekolah",
+  "kepala_program",
 ];
 
 const include = {
@@ -47,8 +47,8 @@ async function buildData(payload, existing = null) {
     throw new AppError(404, "Pengguna tidak ditemukan");
   }
 
-  if (user.role === "student") {
-    throw new AppError(400, "Siswa tidak dapat diberi jabatan");
+  if (user.role !== "teacher") {
+    throw new AppError(400, "Jabatan hanya dapat diberikan kepada guru");
   }
 
   const periodId =

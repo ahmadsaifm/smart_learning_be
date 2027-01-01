@@ -2,7 +2,7 @@ const userService = require("../services/user.service");
 const AppError = require("../utils/appError");
 const { requireFields } = require("../utils/validate");
 
-const ROLES = ["teacher", "student", "admin"];
+const ROLES = ["teacher", "student", "admin", "kepala_sekolah"];
 
 exports.me = async (req, res) => {
   const result = await userService.findById(req.user.id);

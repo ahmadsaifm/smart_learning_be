@@ -7,17 +7,17 @@ router.use(authenticate);
 router.get("/", supervisionController.findAll);
 router.post(
   "/",
-  authorize("teacher", "admin"),
+  authorize("teacher", "admin", "kepala_sekolah"),
   supervisionController.create,
 );
 router.put(
   "/:id",
-  authorize("teacher", "admin"),
+  authorize("teacher", "admin", "kepala_sekolah"),
   supervisionController.update,
 );
 router.delete(
   "/:id",
-  authorize("teacher", "admin"),
+  authorize("teacher", "admin", "kepala_sekolah"),
   supervisionController.remove,
 );
 

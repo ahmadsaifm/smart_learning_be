@@ -115,6 +115,15 @@ async function main() {
     phone: "081233333333",
   });
 
+  await prisma.user.create({
+    data: {
+      name: "Drs. Hendra Wijaya",
+      email: "kepala.sekolah@smartschool.local",
+      password,
+      role: "kepala_sekolah",
+    },
+  });
+
   const andi = await createStudent({
     name: "Andi Pratama",
     email: "siswa1@smartschool.local",
@@ -527,7 +536,12 @@ async function main() {
       },
       {
         userId: ahmad.id,
-        position: "kepala_sekolah",
+        position: "guru",
+        periodId: activePeriod.id,
+      },
+      {
+        userId: siti.id,
+        position: "kepala_program",
         periodId: activePeriod.id,
       },
     ],
@@ -675,6 +689,7 @@ async function main() {
   console.log("Seed demo selesai.");
   console.log(summary);
   console.log(`Password semua akun demo: ${DEMO_PASSWORD}`);
+  console.log("Kepala sekolah: kepala.sekolah@smartschool.local");
   console.log("Guru: guru.matematika@smartschool.local, guru.fisika@smartschool.local, guru.bahasa@smartschool.local");
   console.log("Siswa: siswa1..siswa6@smartschool.local");
 }

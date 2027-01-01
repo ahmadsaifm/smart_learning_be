@@ -21,6 +21,7 @@ enum Role {
   teacher
   student
   admin
+  kepala_sekolah
 }
 
 enum AttendanceStatus {
@@ -54,6 +55,7 @@ enum Position {
   kesiswaan
   sarpras
   kepala_sekolah
+  kepala_program
 }
 
 enum ViolationStatus {

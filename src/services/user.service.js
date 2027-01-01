@@ -173,9 +173,18 @@ exports.findById = async (id) => {
     (assignment) => !activePeriod || assignment.periodId === activePeriod.id,
   );
 
+  let positions = [...new Set(activeAssignments.map((item) => item.position))]
+    .filter((position) => position !== "kepala_sekolah");
+
+  if (user.role === "kepala_sekolah") {
+    positions = ["kepala_sekolah"];
+  } else if (user.role === "admin") {
+    positions = ["admin"];
+  }
+
   return {
     ...user,
-    positions: [...new Set(activeAssignments.map((item) => item.position))],
+    positions,
   };
 };
 
